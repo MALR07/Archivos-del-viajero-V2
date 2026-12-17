@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.netlify/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+# Notas de trabajo locales (no se suben)
+CLAUDE.md
+PLAN.md
+.Claude.md
+.Plan.md
+# Pruebas y capturas de referencia
+test/
