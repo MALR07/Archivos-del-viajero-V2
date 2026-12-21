@@ -6,7 +6,8 @@ const INTERVAL_MS = 11_000;
 /**
  * Portada con varias imágenes que se van fundiendo entre sí. También actualiza
  * --hero-bg en <html> para que el fondo desenfocado de toda la web acompañe.
- * Con «reducir movimiento» se queda en la primera imagen.
+ * Con «reducir movimiento» (p. ej. Windows con los efectos de animación desactivados)
+ * sigue cambiando, pero sin fundido: el CSS global anula las transiciones.
  */
 export default function HeroArtCycle() {
   const [index, setIndex] = useState(0);
@@ -15,7 +16,7 @@ export default function HeroArtCycle() {
   const current = images[index % Math.max(images.length, 1)] ?? HERO_ART[0];
 
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || images.length < 2) return;
+    if (images.length < 2) return;
     const timer = window.setInterval(() => {
       if (!document.hidden) setIndex((value) => value + 1);
     }, INTERVAL_MS);

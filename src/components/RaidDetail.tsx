@@ -20,6 +20,7 @@ const MAX_ARMOR_PAGES = 6;
 function RaidArmor({ raid, onSelect }: { raid: RaidDefinition; onSelect: (entry: CatalogEntry) => void }) {
   const [pieces, setPieces] = useState<CatalogEntry[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [errorDetail, setErrorDetail] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -46,6 +47,7 @@ function RaidArmor({ raid, onSelect }: { raid: RaidDefinition; onSelect: (entry:
       })
       .catch((reason: unknown) => {
         if (reason instanceof DOMException && reason.name === "AbortError") return;
+        setErrorDetail(reason instanceof Error ? reason.message : null);
         setStatus("error");
       });
     return () => controller.abort();
@@ -60,7 +62,9 @@ function RaidArmor({ raid, onSelect }: { raid: RaidDefinition; onSelect: (entry:
       </div>
       {status === "loading" && <ApiLoading compact message="Buscando la armadura de la incursión…" />}
       {status === "error" && (
-        <p className="raid-reward-error" role="alert">No se pudo consultar la armadura de la incursión.</p>
+        <p className="raid-reward-error" role="alert">
+          No se pudo consultar la armadura de la incursión.{errorDetail ? ` (${errorDetail})` : ""}
+        </p>
       )}
       {status === "ready" && pieces.length === 0 && (
         <div className="raid-guide-note" role="status">

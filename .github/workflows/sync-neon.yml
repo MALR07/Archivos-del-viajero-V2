@@ -1,0 +1,57 @@
+# Actualiza la base de datos de producción (Neon) sin Docker.
+# Se lanza a mano desde GitHub: pestaña Actions → «Actualizar base de datos (Neon)» → Run workflow.
+# Necesita dos secretos del repositorio (Settings → Secrets and variables → Actions):
+#   DATABASE_URL    URL de conexión de Neon
+#   BUNGIE_API_KEY  clave de la API de Bungie
+name: Actualizar base de datos (Neon)
+
+on:
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: "bootstrap = solo lo pendiente (recomendado) · catalogo = forzar catálogo D1+D2 y modelos 3D"
+        type: choice
+        default: bootstrap
+        options:
+          - bootstrap
+          - catalogo
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      BUNGIE_API_KEY: ${{ secrets.BUNGIE_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Comprobar secretos
+        run: |
+          if [ -z "$DATABASE_URL" ] || [ -z "$BUNGIE_API_KEY" ]; then
+            echo "Faltan los secretos DATABASE_URL o BUNGIE_API_KEY en el repositorio." >&2
+            exit 1
+          fi
+
+      # Crea tablas/columnas nuevas y ejecuta las sincronizaciones pendientes según su versión
+      # (lore, Grimorio, catálogo con fuentes, imágenes, modelos 3D…). No borra datos.
+      - name: Esquema y sincronizaciones pendientes
+        if: ${{ inputs.modo == 'bootstrap' }}
+        run: npm run bootstrap
+
+      # Fuerza de nuevo el catálogo (fuente oficial de cada pieza) y las referencias del visor 3D.
+      - name: Forzar catálogo y modelos 3D
+        if: ${{ inputs.modo == 'catalogo' }}
+        run: |
+          npm run db:init
+          npm run sync:catalog:d2
+          npm run sync:catalog:d1
+          node scripts/sync-gear-assets.mjs

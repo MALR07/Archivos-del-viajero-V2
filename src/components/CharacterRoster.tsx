@@ -37,6 +37,11 @@ function useTypewriter(text: string): [string, boolean, () => void] {
   const [count, setCount] = useState(0);
 
   useEffect(() => {
+    // En móvil el texto sale entero, sin efecto máquina de escribir.
+    if (window.matchMedia("(max-width: 900px)").matches) {
+      setCount(text.length);
+      return;
+    }
     setCount(0);
     const timer = window.setInterval(() => {
       setCount((current) => {

@@ -1266,7 +1266,9 @@ html[data-era="d2"] .character-roster-item-active { box-shadow: inset 0 0 0 2px 
   .character-portrait img, .character-portrait video {
     -webkit-mask-image: linear-gradient(0deg, transparent, #000 30%); mask-image: linear-gradient(0deg, transparent, #000 30%);
   }
-  .character-nameplate { padding: 18px 18px 0; }
+  /* Móvil: sin partículas que suben (parecían cohetes) ni entrada deslizada del nombre. */
+  .character-motes { display: none; }
+  .character-nameplate { padding: 18px 18px 0; animation: none; }
   .character-dialogue { padding: 18px; }
   .character-roster-list { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
@@ -1348,15 +1350,18 @@ button.raid-legend-node:focus-visible { outline: 1px solid var(--ui-hover-ring);
 .raid-legend-node-active .raid-legend-disc { box-shadow: 0 0 0 2px #fff, 0 0 30px rgba(255, 255, 255, 0.35); }
 .raid-legend-node-vaulted .raid-legend-disc img { filter: grayscale(.7) brightness(.8); }
 .activity-tabs { margin-top: 14px; }
-/* Mini menú de mazmorra/asalto: ventana centrada sobre un velo oscuro. */
+/* Mini menú de mazmorra/asalto: ventana centrada sobre un velo oscuro.
+   Se centra con margin:auto y no con place-items:center: si la ventana es más alta que
+   la pantalla (móvil), place-items la saca por arriba y esa parte no se puede alcanzar. */
 .activity-modal {
-  position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow-y: auto;
+  position: fixed; inset: 0; z-index: 60; display: grid; justify-items: center; align-items: start; overflow-y: auto;
+  overscroll-behavior: contain;
   padding: clamp(12px, 4vw, 60px); background: rgba(4, 6, 8, 0.72); backdrop-filter: blur(4px);
   animation: menu-in .25s var(--ui-ease) both;
 }
 .activity-panel {
   position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  width: min(1240px, 100%);
+  width: min(1240px, 100%); margin: auto;
   border: 1px solid rgba(255, 255, 255, 0.22); background: rgba(14, 16, 19, 0.96);
   box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
 }
@@ -1415,6 +1420,8 @@ button.activity-loot-card:hover, button.activity-loot-card:focus-visible { backg
 .activity-panel-copy dd { margin: 0; color: #fff; }
 @media (max-width: 760px) {
   .activity-panel { grid-template-columns: 1fr; }
+  .activity-panel-media { min-height: 0; aspect-ratio: 16 / 9; }
+  .activity-panel-art { min-height: 0; }
   .activity-panel-copy dl div { grid-template-columns: 1fr; gap: 2px; }
 }
 .raid-legend-disc {
