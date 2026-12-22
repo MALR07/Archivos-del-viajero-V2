@@ -11,8 +11,8 @@ import UiSounds from "./components/UiSounds";
 import HeroArtCycle from "./components/HeroArtCycle";
 import { raids } from "./data/raids";
 import { getCatalog, getCatalogEntryById, getLore, getLoreEntryById, getLoreGroups } from "./lib/api";
-import { isSupportedArchivePath, metadataForRoute, parseArchiveRoute, pathForCatalog, pathForCharacters, pathForGame, pathForGrimoirePage, pathForGroup, routeSlug } from "./lib/routes";
-import { followInternalLink } from "./lib/navigation";
+import { isSupportedArchivePath, metadataForRoute, parseArchiveRoute, pathForCatalog, pathForCharacters, pathForEnemies, pathForGame, pathForGrimoirePage, pathForGroup, routeSlug } from "./lib/routes";
+import { followInternalLink, NAVIGATE_EVENT } from "./lib/navigation";
 import type {
   CatalogCategory,
   CatalogEntry,
@@ -59,6 +59,8 @@ const StellarMap = lazy(() => import("./components/StellarMap"));
 const RaidArchive = lazy(() => import("./components/RaidArchive"));
 const RaidDetail = lazy(() => import("./components/RaidDetail"));
 const CharacterRoster = lazy(() => import("./components/CharacterRoster"));
+const EnemyArchive = lazy(() => import("./components/EnemyArchive"));
+const HistoryArchive = lazy(() => import("./components/HistoryArchive"));
 
 export default function App() {
   const initialRoute = parseArchiveRoute(window.location.pathname);
@@ -68,7 +70,7 @@ export default function App() {
   const [page, setPage] = useState(1);
   const [game, setGame] = useState<"all" | "destiny1" | "destiny2">(initialRoute.game);
   const [archiveMode, setArchiveMode] = useState<
-    "home" | "game" | "destinations" | "raids" | "raid-detail" | "lore" | "books" | "releases" | "timeline" | "catalog" | "characters"
+    "home" | "game" | "destinations" | "raids" | "raid-detail" | "lore" | "books" | "releases" | "timeline" | "catalog" | "characters" | "enemies" | "history"
   >(initialRoute.mode);
   const [returnMode, setReturnMode] = useState<"game" | "raids" | "timeline" | null>(null);
   const [groups, setGroups] = useState<LoreGroup[]>([]);
@@ -173,8 +175,21 @@ export default function App() {
       setRoutePath(window.location.pathname);
       applyRoute(window.location.pathname);
     };
+    // Enlaces de «Conectado con»: saltan a otra sección y suben al principio del archivo.
+    const handleNavigate = () => {
+      handlePopState();
+      window.setTimeout(() => {
+        const target = document.getElementById("archivo");
+        if (target) target.scrollIntoView({ behavior: "smooth" });
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      }, 0);
+    };
     window.addEventListener("popstate", handlePopState);
-    return () => window.removeEventListener("popstate", handlePopState);
+    window.addEventListener(NAVIGATE_EVENT, handleNavigate);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      window.removeEventListener(NAVIGATE_EVENT, handleNavigate);
+    };
   }, []);
 
   useEffect(() => {
@@ -277,7 +292,7 @@ export default function App() {
       return () => controller.abort();
     }
     if (archiveMode === "home" || archiveMode === "game" || archiveMode === "destinations" || archiveMode === "raid-detail"
-      || archiveMode === "characters" || (archiveMode === "releases" && selectedGroup)) {
+      || archiveMode === "characters" || archiveMode === "enemies" || archiveMode === "history" || (archiveMode === "releases" && selectedGroup)) {
       setLoading(false);
       return () => controller.abort();
     }
@@ -397,6 +412,8 @@ export default function App() {
       timeline: "/cronicas/recorrido",
       catalog: "/universo/all/all",
       characters: pathForCharacters(game),
+      enemies: pathForEnemies(game),
+      history: "/cronicas/historia",
     };
     navigatePath(paths[mode]);
   }
@@ -453,6 +470,21 @@ export default function App() {
     setReturnMode(null);
     setArchiveMode("characters");
     navigatePath(pathForCharacters(gameId));
+    window.setTimeout(() => document.getElementById("archivo")?.scrollIntoView({ behavior: "smooth" }), 0);
+  }
+  function openEnemies(gameId: "all" | "destiny1" | "destiny2" = "all") {
+    setGame(gameId);
+    setSelectedGroup(null);
+    setReturnMode(null);
+    setArchiveMode("enemies");
+    navigatePath(pathForEnemies(gameId));
+    window.setTimeout(() => document.getElementById("archivo")?.scrollIntoView({ behavior: "smooth" }), 0);
+  }
+  function openHistory() {
+    setSelectedGroup(null);
+    setReturnMode(null);
+    setArchiveMode("history");
+    navigatePath("/cronicas/historia");
     window.setTimeout(() => document.getElementById("archivo")?.scrollIntoView({ behavior: "smooth" }), 0);
   }
   function openGameLore(gameId: "destiny1" | "destiny2") {
@@ -535,6 +567,10 @@ export default function App() {
     ? "universe"
     : archiveMode === "characters"
       ? "characters"
+      : archiveMode === "enemies"
+        ? "enemies"
+      : archiveMode === "history"
+        ? "history"
       : archiveMode === "books"
         ? "books"
         : archiveMode === "timeline"
@@ -557,7 +593,9 @@ export default function App() {
       releases: "LANZAMIENTOS",
       timeline: "RECORRIDO DEL GUARDIÁN",
       catalog: "ARCHIVO DEL UNIVERSO",
-      characters: "PERSONAJES",
+      characters: "ALIADOS",
+      enemies: "ENEMIGOS",
+      history: "HISTORIA",
     }[archiveMode];
   const headerSubtitle = archiveMode === "home" ? "UN ATLAS DEL UNIVERSO DE DESTINY" : `ARCHIVO DEL VIAJERO · ${headerGameName}`;
 
@@ -586,6 +624,8 @@ export default function App() {
         onTimeline={() => openChronicles("timeline")}
         onCatalog={openUniverse}
         onCharacters={() => openCharacters("all")}
+        onEnemies={() => openEnemies("all")}
+        onHistory={openHistory}
         activeSection={headerSection}
         sectionTitle={headerTitle}
         sectionSubtitle={headerSubtitle}
@@ -615,6 +655,8 @@ export default function App() {
               onOpenGrimoire={() => openGameLore("destiny1")}
               onOpenUniverse={openUniverse}
               onOpenCharacters={() => openCharacters("all")}
+              onOpenEnemies={() => openEnemies("all")}
+              onOpenHistory={openHistory}
             />
           </div>
         )}
@@ -701,7 +743,25 @@ export default function App() {
           />
         )}
 
-        {!["home", "game", "destinations", "raids", "raid-detail", "characters"].includes(archiveMode) && <section className="archive-section" id="archivo">
+        {archiveMode === "enemies" && (
+          <EnemyArchive
+            game={game}
+            onBack={returnHome}
+            onChangeGame={(next) => openEnemies(next)}
+            onSelect={(enemyId) => navigatePath(pathForEnemies(game, enemyId ?? undefined))}
+            selectedId={parseArchiveRoute(routePath).detailId ?? null}
+          />
+        )}
+
+        {archiveMode === "history" && (
+          <HistoryArchive
+            chapterId={parseArchiveRoute(routePath).detailId ?? null}
+            onBack={returnHome}
+            onSelectChapter={(chapterId) => navigatePath(`/cronicas/historia/${chapterId}`)}
+          />
+        )}
+
+        {!["home", "game", "destinations", "raids", "raid-detail", "characters", "enemies", "history"].includes(archiveMode) && <section className="archive-section" id="archivo">
           <div className="archive-heading">
             <div>
               <span className="eyebrow">
@@ -790,17 +850,18 @@ export default function App() {
                   : "VOLVER A LAS RUTAS"}
               </button>
               <nav className="chronicles-tabs" aria-label="Crónicas">
+                {/* Lanzamientos ya no va aquí: es una ruta dentro de Destiny y Destiny 2. */}
                 {([
-                    ["grimoire", "GRIMORIO"],
-                    ["books", "LIBROS"],
-                  ["releases", "LANZAMIENTOS"],
+                  ["history", "HISTORIA"],
+                  ["grimoire", "GRIMORIO"],
+                  ["books", "LIBROS"],
                   ["timeline", "RECORRIDO DEL GUARDIÁN"],
-                ] as const).map(([mode, label]) => mode === "grimoire" ? (
+                ] as const).map(([mode, label]) => mode === "grimoire" || mode === "history" ? (
                   <a
                     className="chronicles-grimoire-link"
-                    href="/destiny/grimorio"
+                    href={mode === "history" ? "/cronicas/historia" : "/destiny/grimorio"}
                     key={mode}
-                    onClick={(event) => followInternalLink(event, () => openGameLore("destiny1"))}
+                    onClick={(event) => followInternalLink(event, () => mode === "history" ? openHistory() : openGameLore("destiny1"))}
                   >
                     {label}
                   </a>

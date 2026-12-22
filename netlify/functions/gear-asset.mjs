@@ -6,7 +6,12 @@ import { pool, jsonResponse } from "./lib/db.mjs";
  */
 export async function handler(event) {
   if (event.httpMethod !== "GET") return jsonResponse(405, { error: "Método no permitido." });
-  const hash = event.queryStringParameters?.hash ?? "";
+  // Tolerante con lo que se cuela al copiar la URL a mano (espacios, comillas, «`»…).
+  let raw = event.queryStringParameters?.hash;
+  if (!raw && event.rawUrl) {
+    try { raw = new URL(event.rawUrl).searchParams.get("hash") ?? ""; } catch { raw = ""; }
+  }
+  const hash = String(raw ?? "").replace(/[^0-9]/g, "");
   if (!/^\d{1,10}$/.test(hash) || Number(hash) > 0xffffffff) {
     return jsonResponse(400, { error: "El identificador del objeto no es válido." });
   }

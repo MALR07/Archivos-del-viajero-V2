@@ -5,6 +5,7 @@ import { getLoreBookCover } from "../lib/book-covers";
 import { getReleaseDisplayTitle } from "../data/release-artwork";
 import { followInternalLink } from "../lib/navigation";
 import { pathForGroup } from "../lib/routes";
+import { releaseLabel, useReleaseSequence } from "../lib/release-numbers";
 
 interface LoreGroupIndexProps {
   groups: LoreGroup[];
@@ -17,6 +18,8 @@ function releaseIcon(group: LoreGroup): string | null {
 }
 
 export default function LoreGroupIndex({ groups, type, onSelect }: LoreGroupIndexProps) {
+  // El hook va antes de cualquier return (reglas de los hooks).
+  const sequence = useReleaseSequence();
   if (type === "release") {
     const orderedReleases = [...groups].sort(
       (left, right) => (right.releaseOrder ?? 0) - (left.releaseOrder ?? 0),
@@ -27,6 +30,7 @@ export default function LoreGroupIndex({ groups, type, onSelect }: LoreGroupInde
           {orderedReleases.map((group) => (
             <article className="release-card" key={group.id}>
               <a className="release-card-main" href={pathForGroup(group)} onClick={(event) => followInternalLink(event, () => onSelect(group))}>
+                <span className="eyebrow release-index-number">{releaseLabel(group, sequence)}</span>
                 <strong className="release-index-name">{getReleaseDisplayTitle(group.releaseSlug, group.title)}</strong>
                 <span className="release-index-docs">
                   {`${(group.catalogItemCount ?? 0).toLocaleString("es-ES")} objetos · ${group.localEntryCount.toLocaleString("es-ES")} relatos`}

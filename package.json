@@ -14,6 +14,7 @@
     "sync:lore-groups": "node scripts/sync-lore-groups.mjs",
     "index:release-items": "node scripts/build-release-item-index.mjs",
     "sync:release-items": "node scripts/sync-release-items.mjs",
+    "sync:item-seasons": "node scripts/sync-item-seasons.mjs",
     "sync:catalog:d1": "node scripts/sync-catalog-d1.mjs",
     "sync:catalog:d2": "node scripts/sync-catalog-d2.mjs",
     "sync:raid-images": "node scripts/sync-raid-images.mjs",

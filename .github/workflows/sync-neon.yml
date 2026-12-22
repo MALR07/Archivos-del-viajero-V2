@@ -47,6 +47,7 @@ jobs:
         if: ${{ inputs.modo == 'bootstrap' }}
         run: npm run bootstrap
 
+
       # Fuerza de nuevo el catálogo (fuente oficial de cada pieza) y las referencias del visor 3D.
       - name: Forzar catálogo y modelos 3D
         if: ${{ inputs.modo == 'catalogo' }}
@@ -55,3 +56,5 @@ jobs:
           npm run sync:catalog:d2
           npm run sync:catalog:d1
           node scripts/sync-gear-assets.mjs
+          npm run sync:release-items
+          npm run sync:item-seasons

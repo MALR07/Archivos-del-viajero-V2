@@ -134,6 +134,8 @@ export async function handler(event) {
               entries.image_kind AS "imageKind", entries.rarity, entries.class_type AS "classType",
               entries.item_type AS "itemType", entries.icon_url AS "iconUrl",
               entries.source_url AS "sourceUrl",
+              -- Vía to_jsonb para no romper si la base aún no tiene la columna (Neon sin actualizar).
+              to_jsonb(entries) ->> 'watermark_url' AS "watermarkUrl",
               ${source ? `entries.source_text AS "sourceText"` : `NULL AS "sourceText"`}
        FROM (${catalogEntriesSql}) entries
        WHERE entries.duplicate_rank = 1

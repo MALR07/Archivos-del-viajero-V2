@@ -6,6 +6,7 @@ import { getReleaseIconUrl } from "../lib/release-icons";
 import { getReleaseArtwork, getReleaseDisplayTitle, handleReleaseArtworkError } from "../data/release-artwork";
 import { followInternalLink } from "../lib/navigation";
 import { pathForGroup } from "../lib/routes";
+import { releaseLabel, useReleaseSequence } from "../lib/release-numbers";
 import ApiLoading from "./ApiLoading";
 import { DirectorIcon, GrimoireIcon, RaidIcon } from "./GameIcons";
 
@@ -18,6 +19,9 @@ interface GamePortalProps {
   onOpenRaids: () => void;
   onOpenRelease: (group: LoreGroup) => void;
 }
+
+/** Icono oficial «Historia» de los menús de Destiny 2 (DestinyPresentationNodeDefinition 4077680549). */
+const RELEASES_ICON = "https://www.bungie.net/common/destiny2_content/icons/409915ca78f41bf888d9768dbcd93ce9.png";
 
 const GAME_COPY = {
   destiny1: {
@@ -46,6 +50,7 @@ export default function GamePortal({
   onOpenRelease,
 }: GamePortalProps) {
   const [releases, setReleases] = useState<LoreGroup[]>([]);
+  const sequence = useReleaseSequence();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const copy = GAME_COPY[game];
@@ -105,6 +110,13 @@ export default function GamePortal({
           <span>Consulta incursiones, {gamePath === "destiny2" ? "mazmorras, " : ""}asaltos y sus jefes.</span>
           <i aria-hidden="true">VER ACTIVIDADES</i>
         </a>
+        <a className="game-hub-route" href={`/${gamePath}/lanzamientos`} onClick={(event) => followInternalLink(event, onOpenReleases)}>
+          <span className="game-route-icon" aria-hidden="true"><img alt="" className="game-route-svg game-route-img" src={RELEASES_ICON} /></span>
+          <span className="eyebrow">CRONOLOGÍA DE CONTENIDO</span>
+          <strong>{game === "destiny1" ? "Expansiones" : "Expansiones y temporadas"}</strong>
+          <span>Cada lanzamiento de {copy.title} con su arte, sus relatos y sus objetos.</span>
+          <i aria-hidden="true">VER LANZAMIENTOS</i>
+        </a>
       </div>
 
       <div className="game-release-heading">
@@ -153,7 +165,7 @@ export default function GamePortal({
                     src={icon}
                   />
                 )}
-                <span className="eyebrow">{release.releaseNumber ? `LANZAMIENTO ${release.releaseNumber}` : "LANZAMIENTO"}</span>
+                <span className="eyebrow">{releaseLabel(release, sequence)}</span>
                 <strong>{releaseTitle}</strong>
                 <span>{release.localEntryCount.toLocaleString("es-ES")} relatos · {(release.catalogItemCount ?? 0).toLocaleString("es-ES")} objetos</span>
                 <i aria-hidden="true">VER EXPANSIÓN Y CONTENIDO</i>

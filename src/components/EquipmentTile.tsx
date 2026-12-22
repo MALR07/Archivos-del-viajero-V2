@@ -56,6 +56,16 @@ export default function EquipmentTile({ entry, onSelect }: EquipmentTileProps) {
             src={imageUrl}
           />
         )}
+        {/* Marca de temporada encima del icono, como en el juego (PNG transparente del mismo tamaño). */}
+        {imageUrl && entry.watermarkUrl && (
+          <img
+            alt=""
+            className="equipment-tile-watermark"
+            loading="lazy"
+            onError={(event) => { event.currentTarget.hidden = true; }}
+            src={entry.watermarkUrl}
+          />
+        )}
         <span aria-hidden="true" className="equipment-tile-shine" />
       </span>
       <span className="equipment-tile-name">{title}</span>

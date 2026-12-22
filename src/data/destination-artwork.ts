@@ -460,3 +460,46 @@ export function deduplicateDestinations(entries: CatalogEntry[]): CatalogEntry[]
     return true;
   });
 }
+
+/**
+ * Mapas de zona (capturas del mapa del Director o mapas oficiales), sacados de Destinypedia
+ * y guardados en public/media/site-art/mapas/. La API de Bungie no publica imágenes de mapas.
+ * Solo hay de las zonas cuyo mapa existe en la wiki.
+ */
+interface ZoneMap {
+  game: "destiny1" | "destiny2";
+  aliases: readonly string[];
+  maps: readonly { src: string; label: string }[];
+}
+
+const ZONE_MAPS: readonly ZoneMap[] = [
+  {
+    game: "destiny1",
+    aliases: ["cosmodrome", "cosmodromo", "old russia", "antigua rusia"],
+    maps: [
+      { src: "/media/site-art/mapas/d1-cosmodromo.jpg", label: "Mapa del Director · Antigua Rusia" },
+      { src: "/media/site-art/mapas/d1-cosmodromo-concepto.jpg", label: "Arte conceptual del Cosmódromo" },
+    ],
+  },
+  { game: "destiny1", aliases: ["tower", "torre"], maps: [{ src: "/media/site-art/mapas/d1-torre.jpg", label: "Mapa de la Torre" }] },
+  { game: "destiny1", aliases: ["mars", "marte", "meridian bay", "bahia meridiana"], maps: [{ src: "/media/site-art/mapas/d1-marte.jpg", label: "Mapa del Director · Marte" }] },
+  { game: "destiny1", aliases: ["dreadnaught", "acorazado"], maps: [{ src: "/media/site-art/mapas/d1-acorazado.jpg", label: "Mapa del Acorazado" }] },
+  { game: "destiny2", aliases: ["tower", "torre"], maps: [{ src: "/media/site-art/mapas/d2-torre.jpg", label: "Mapa de la Torre" }] },
+  {
+    game: "destiny2",
+    aliases: ["lawless frontier", "frontera sin ley"],
+    maps: [{ src: "/media/site-art/mapas/d2-frontera-sin-ley.webp", label: "Mapa de la Frontera Sin Ley" }],
+  },
+  {
+    // Mapa oficial de la web de Más allá de la Luz (Bungie), unido en una sola imagen.
+    game: "destiny2",
+    aliases: ["europa"],
+    maps: [{ src: "/media/site-art/mapas/d2-europa.jpg", label: "Mapa de Europa" }],
+  },
+];
+
+export function getZoneMaps(game: "destiny1" | "destiny2", title: string): readonly { src: string; label: string }[] {
+  const normalizedTitle = ` ${normalizeTitle(title)} `;
+  return ZONE_MAPS.find((zone) => zone.game === game
+    && zone.aliases.some((alias) => normalizedTitle.includes(` ${normalizeTitle(alias)} `)))?.maps ?? [];
+}

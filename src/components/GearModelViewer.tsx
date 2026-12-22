@@ -3,11 +3,13 @@ import type { RarityTier } from "../lib/rarity";
 import {
   buildGearModel,
   composePlates,
+  fetchGearDyes,
   fetchTgxm,
   geometryUrl,
   selectAssetFiles,
   textureUrl,
   type GearAsset,
+  type GearDye,
   type GearModel,
 } from "../lib/tgx";
 
@@ -51,14 +53,28 @@ in vec3 vNormal;
 in vec2 vUv;
 in vec3 vView;
 uniform sampler2D uTexture;
+uniform sampler2D uMask;
 uniform bool uHasTexture;
+uniform bool uHasMask;
+uniform bool uDyed;
+uniform vec3 uPrimary;
+uniform vec3 uSecondary;
 uniform vec3 uRim;
 out vec4 outColor;
 void main() {
   vec3 normal = normalize(vNormal);
   vec3 view = normalize(vView);
   if (dot(normal, view) < 0.0) normal = -normal;
-  vec3 base = uHasTexture ? texture(uTexture, vUv).rgb : vec3(0.56, 0.58, 0.61);
+  vec3 texel = uHasTexture ? texture(uTexture, vUv).rgb : vec3(0.48);
+  vec3 base = uHasTexture ? texel : vec3(0.56, 0.58, 0.61);
+  if (uDyed) {
+    // Tinte de Bungie: la difusa «gbit» es gris (≈0,48) y solo aporta relieve y desgaste;
+    // el color sale del tinte. Canal rojo de la máscara: 1 = principal, 0 = secundario.
+    float mask = uHasMask ? texture(uMask, vUv).r : 1.0;
+    vec3 tintLinear = mix(uSecondary, uPrimary, smoothstep(0.35, 0.65, mask));
+    vec3 tintColor = pow(tintLinear, vec3(1.0 / 2.2));
+    base = clamp(tintColor * (texel / 0.48), 0.0, 1.0);
+  }
   vec3 keyLight = normalize(vec3(0.45, 0.75, 0.6));
   vec3 fillLight = normalize(vec3(-0.6, -0.2, 0.4));
   float diffuse = max(dot(normal, keyLight), 0.0) * 0.85 + max(dot(normal, fillLight), 0.0) * 0.3;
@@ -121,6 +137,13 @@ interface UploadedMesh {
   vao: WebGLVertexArrayObject;
   count: number;
   plateKey: string | null;
+  dyeIndex: number | null;
+}
+
+/** gear_dye_change_color_index → ranura del tinte (dos índices por ranura). */
+function dyeFor(dyes: Map<number, GearDye>, index: number | null): GearDye | null {
+  if (index === null) return null;
+  return dyes.get(Math.floor(index / 2)) ?? null;
 }
 
 export default function GearModelViewer({ itemHash, title, tier, onUnavailable }: GearModelViewerProps) {
@@ -186,7 +209,7 @@ export default function GearModelViewer({ itemHash, title, tier, onUnavailable }
           gl!.bufferData(gl!.ELEMENT_ARRAY_BUFFER, mesh.indices, gl!.STATIC_DRAW);
         }
         gl!.bindVertexArray(null);
-        meshes.push({ vao, count: mesh.indices.length, plateKey: mesh.plateKey });
+        meshes.push({ vao, count: mesh.indices.length, plateKey: mesh.plateKey, dyeIndex: mesh.dyeIndex });
       }
     }
 

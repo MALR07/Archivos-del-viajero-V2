@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { getCatalog } from "../lib/api";
 import type { CatalogEntry } from "../types/lore";
 import { CHARACTERS, type CharacterProfile } from "../data/characters";
-import { getCharacterVideo } from "../data/character-media";import ReadAloud from "./ReadAloud";
+import { getCharacterVideo } from "../data/character-media";
+import ReadAloud from "./ReadAloud";
+import RelatedLinks from "./RelatedLinks";
 
 type RosterGame = "all" | "destiny1" | "destiny2";
 
@@ -21,6 +23,20 @@ const GAME_TABS: ReadonlyArray<readonly [RosterGame, string]> = [
   ["destiny1", "DESTINY"],
   ["destiny2", "DESTINY 2"],
 ];
+/** Reproduce una frase; si suena otra, la corta para que no se pisen. */
+let currentVoice: HTMLAudioElement | null = null;
+function playVoiceLine(src: string) {
+  currentVoice?.pause();
+  currentVoice = new Audio(src);
+  void currentVoice.play().catch(() => { /* Sin archivo o sin permiso del navegador: no pasa nada. */ });
+}
+
+/** Facciones con más de un aliado, de la más numerosa a la menos (para los filtros rápidos). */
+const FACTIONS: readonly string[] = (() => {
+  const counts = new Map<string, number>();
+  for (const profile of CHARACTERS) counts.set(profile.faction, (counts.get(profile.faction) ?? 0) + 1);
+  return [...counts.entries()].filter(([, count]) => count > 1).sort((a, b) => b[1] - a[1]).map(([name]) => name);
+})();
 const MOTES = Array.from({ length: 14 }, (_, index) => index);
 
 function normalizeName(value: string): string {
@@ -32,30 +48,12 @@ function entryScore(entry: CatalogEntry): number {
     + (entry.descriptionEs || entry.descriptionEn ? 1 : 0);
 }
 
-/** Texto que aparece como en las conversaciones del juego. */
-function useTypewriter(text: string): [string, boolean, () => void] {
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    // En móvil el texto sale entero, sin efecto máquina de escribir.
-    if (window.matchMedia("(max-width: 900px)").matches) {
-      setCount(text.length);
-      return;
-    }
-    setCount(0);
-    const timer = window.setInterval(() => {
-      setCount((current) => {
-        if (current >= text.length) {
-          window.clearInterval(timer);
-          return current;
-        }
-        return current + 2;
-      });
-    }, 18);
-    return () => window.clearInterval(timer);
-  }, [text]);
-
-  return [text.slice(0, count), count >= text.length, () => setCount(text.length)];
+/** Nombre en inglés con el que buscar al personaje en el archivo: el alias más corto o el de su página de la wiki. */
+function searchNameFor(profile: CharacterProfile): string {
+  const alias = [...profile.aliases].sort((a, b) => a.length - b.length)[0];
+  if (alias) return alias;
+  const page = decodeURIComponent(profile.wiki.split("/").pop() ?? "").replace(/_/g, " ").split(",")[0].trim();
+  return page || profile.name;
 }
 
 function gamesLabel(profile: CharacterProfile): string {
@@ -72,6 +70,7 @@ export default function CharacterRoster({
 }: CharacterRosterProps) {
   const [vendors, setVendors] = useState<CatalogEntry[]>([]);
   const [query, setQuery] = useState("");
+  const [faction, setFaction] = useState<string>("all");
 
   // Retratos oficiales: los vendedores del manifiesto de los dos juegos.
   useEffect(() => {
@@ -100,12 +99,32 @@ export default function CharacterRoster({
     return map;
   }, [vendors]);
 
+  // Búsqueda: cada palabra por separado, sin tildes, en el nombre (también en inglés), el papel,
+  // la facción y la historia. Primero los que coinciden por nombre, luego por papel/facción.
   const roster = useMemo(() => {
-    const needle = normalizeName(query);
+    const words = normalizeName(query).split(/\s+/).filter(Boolean);
     return CHARACTERS
       .filter((profile) => game === "all" || profile.games.includes(game))
-      .filter((profile) => !needle || normalizeName(`${profile.name} ${profile.role} ${profile.faction}`).includes(needle));
-  }, [game, query]);
+      .filter((profile) => faction === "all" || profile.faction === faction)
+      .map((profile) => {
+        if (words.length === 0) return { profile, score: 1 };
+        const name = normalizeName(`${profile.name} ${profile.aliases.join(" ")}`);
+        const meta = normalizeName(`${profile.role} ${profile.faction}`);
+        const lore = normalizeName(profile.lore);
+        let score = 0;
+        for (const word of words) {
+          if (name.split(/[\s-]+/).some((part) => part.startsWith(word))) score += 10;
+          else if (name.includes(word)) score += 6;
+          else if (meta.includes(word)) score += 4;
+          else if (lore.includes(word)) score += 1;
+          else return { profile, score: 0 };
+        }
+        return { profile, score };
+      })
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map(({ profile }) => profile);
+  }, [game, query, faction]);
 
   const vendorFor = (profile: CharacterProfile) =>
     profile.aliases.map((alias) => vendorByName.get(normalizeName(alias))).find(Boolean) ?? null;
@@ -114,12 +133,18 @@ export default function CharacterRoster({
     return profile.image ?? (vendor?.imageKind === "artwork" ? vendor.imageUrl : null) ?? vendor?.iconUrl ?? vendor?.imageUrl ?? null;
   };
 
-  const active = CHARACTERS.find((profile) => profile.id === selectedId) ?? roster[0] ?? null;
+  // Al buscar o filtrar se muestra el primer resultado si el elegido no está en la lista.
+  const active = roster.find((profile) => profile.id === selectedId)
+    ?? (query.trim() || faction !== "all" ? roster[0] : CHARACTERS.find((profile) => profile.id === selectedId))
+    ?? roster[0]
+    // Sin resultados: se mantiene el aliado elegido para no perder el buscador.
+    ?? CHARACTERS.find((profile) => profile.id === selectedId)
+    ?? CHARACTERS[0]
+    ?? null;
   const activeVendor = active ? vendorFor(active) : null;
   const portrait = active ? portraitFor(active) : null;
   const isArtwork = Boolean(active?.image) || activeVendor?.imageKind === "artwork";
   const quote = activeVendor?.descriptionEs ?? null;
-  const [typed, finished, skipTyping] = useTypewriter(active?.lore ?? "");
   const video = active ? getCharacterVideo(active.aliases[0] ?? active.name) : null;
 
   return (
@@ -128,7 +153,7 @@ export default function CharacterRoster({
         <button className="archive-route-back" onClick={onBack} type="button">
           VOLVER A LAS RUTAS
         </button>
-        <span className="eyebrow">PERSONAJES · DESTINY 1 + 2</span>
+        <span className="eyebrow">ALIADOS · DESTINY 1 + 2</span>
       </div>
 
       <div className="characters-layout">
@@ -143,7 +168,6 @@ export default function CharacterRoster({
               className={[
                 "character-portrait",
                 portrait && isArtwork ? "" : "character-portrait-icon",
-                finished ? "" : "character-talking",
               ].filter(Boolean).join(" ")}
               key={active.id}
             >
@@ -178,17 +202,25 @@ export default function CharacterRoster({
 
               <section className="character-section">
                 <h3>Historia</h3>
-                <button
-                  className="character-line"
-                  lang="es"
-                  onClick={skipTyping}
-                  title={finished ? undefined : "Mostrar el texto completo"}
-                  type="button"
-                >
-                  {typed}
-                  {!finished && <span className="character-caret" aria-hidden="true" />}
-                </button>
+                <p className="character-line" lang="es">{active.lore}</p>
                 {quote && <blockquote className="character-quote">«{quote}»</blockquote>}
+                {active.voiceLines && active.voiceLines.length > 0 && (
+                  <ul className="character-voice-lines" aria-label={`Frases de ${active.name}`}>
+                    {active.voiceLines.map((line) => (
+                      <li key={line.src}>
+                        <button
+                          aria-label={`Escuchar: ${line.quote}`}
+                          className="character-voice-play"
+                          onClick={() => playVoiceLine(line.src)}
+                          type="button"
+                        >
+                          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor" /></svg>
+                        </button>
+                        <q lang="es">{line.quote}</q>
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <div className="character-actions">
                   <ReadAloud lang="es" text={`${active.name}. ${active.role}. ${active.lore}`} />
                   <a className="character-open" href={active.wiki} rel="noreferrer" target="_blank">LEER MÁS EN LA WIKI</a>
@@ -198,10 +230,17 @@ export default function CharacterRoster({
                     </button>
                   )}
                 </div>
+                <RelatedLinks
+                  subject={{
+                    names: [searchNameFor(active)],
+                    text: `${active.name} ${active.lore}`,
+                    self: { kind: "character", id: active.id },
+                  }}
+                />
               </section>
 
-              <section className="character-section character-roster" aria-label="Lista de personajes">
-                <h3>Personajes · {game === "all" ? "Destiny 1 + 2" : game === "destiny1" ? "Destiny" : "Destiny 2"}</h3>
+              <section className="character-section character-roster" aria-label="Lista de aliados">
+                <h3>Aliados · {game === "all" ? "Destiny 1 + 2" : game === "destiny1" ? "Destiny" : "Destiny 2"}</h3>
                 <div className="character-roster-tools">
                   <nav className="character-roster-tabs" aria-label="Juego">
                     {GAME_TABS.map(([value, label]) => (
@@ -218,15 +257,32 @@ export default function CharacterRoster({
                   </nav>
                   <label className="search-field character-search">
                     <span className="search-icon" aria-hidden="true">⌕</span>
-                    <span className="visually-hidden">Buscar un personaje</span>
+                    <span className="visually-hidden">Buscar un aliado</span>
                     <input
                       onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Buscar personajes…"
+                      placeholder="Nombre, papel o facción (p. ej. «cazador», «Torre»)…"
                       type="search"
                       value={query}
                     />
                   </label>
                 </div>
+                <div className="character-faction-chips" role="group" aria-label="Facción">
+                  {[["all", "Todas"] as const, ...FACTIONS.map((name) => [name, name] as const)].map(([value, label]) => (
+                    <button
+                      aria-pressed={faction === value}
+                      className={faction === value ? "filter-active" : ""}
+                      key={value}
+                      onClick={() => setFaction(value)}
+                      type="button"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <p className="character-roster-count" aria-live="polite">
+                  {roster.length === 1 ? "1 aliado" : `${roster.length} aliados`}
+                  {query.trim() ? ` para «${query.trim()}»` : ""}
+                </p>
                 <ul className="character-roster-list">
                   {roster.map((profile) => {
                     const thumb = portraitFor(profile);

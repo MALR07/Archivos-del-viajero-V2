@@ -3,6 +3,7 @@ import { getCatalog } from "../lib/api";
 import { isBungieAsset } from "../lib/bungie-assets";
 import { decodeHtmlEntities } from "../lib/text";
 import ApiLoading from "./ApiLoading";
+import ModalLayer from "./ModalLayer";
 import {
   DESTINY1_MAP_LOCATIONS,
   DESTINY2_MAP_LOCATIONS,
@@ -12,6 +13,7 @@ import {
   getDestinationLore,
   getDestiny1MapLocation,
   getDestiny2MapLocation,
+  getZoneMaps,
   isDestinationActivity,
   isExcludedDestination,
 } from "../data/destination-artwork";
@@ -149,6 +151,8 @@ export default function StellarMap({ game, onBack, onOpenLocation }: StellarMapP
   const [selectedDestinationId, setSelectedDestinationId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // Mapa de zona abierto a pantalla completa (índice dentro de los mapas del destino).
+  const [zoneMapIndex, setZoneMapIndex] = useState<number | null>(null);
   const canvasRef = useDirectorPan();
 
   const destiny1LocationsWithFallbacks = game === "destiny1"
@@ -202,6 +206,32 @@ export default function StellarMap({ game, onBack, onOpenLocation }: StellarMapP
   });
   const selectedMapDestination = mappedDestinations.find((item) => item.id === selectedDestinationId);
   const selectedIsCatalogEntry = selected ? locations.some(({ id }) => id === selected.id) : false;
+  const zoneMaps = game === "destiny2" && selectedMapDestination
+    ? getZoneMaps("destiny2", `${selectedMapDestination.title} ${selectedMapDestination.aliases.join(" ")}`)
+    : selected
+      ? getZoneMaps(game, `${selected.title} ${selected.titleEn}`)
+      : [];
+  const openZoneMap = zoneMapIndex !== null ? zoneMaps[zoneMapIndex] ?? null : null;
+
+  // Al cambiar de zona o de juego se cierra el mapa abierto.
+  useEffect(() => { setZoneMapIndex(null); }, [game, selectedDestinationId, selected?.id]);
+
+  useEffect(() => {
+    if (zoneMapIndex === null) return;
+    const close = (event: KeyboardEvent) => { if (event.key === "Escape") setZoneMapIndex(null); };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [zoneMapIndex]);
+
+  const zoneMapButtons = zoneMaps.length > 0 && (
+    <div className="stellar-zone-maps">
+      {zoneMaps.map((map, index) => (
+        <button className="stellar-location-wiki-link stellar-zone-map-button" key={map.src} onClick={() => setZoneMapIndex(index)} type="button">
+          {zoneMaps.length > 1 ? map.label.toUpperCase() : "VER MAPA DE LA ZONA"}
+        </button>
+      ))}
+    </div>
+  );
   const locationCards = game === "destiny2"
     ? mappedDestinations.map((destination) => ({
       id: destination.id,
@@ -446,6 +476,7 @@ export default function StellarMap({ game, onBack, onOpenLocation }: StellarMapP
                   >
                     ABRIR FICHA
                   </button>
+                  {zoneMapButtons}
                   {(selectedMapDestination.artworkUrl || selectedMapDestination.iconUrl) && (
                     <small className="stellar-image-credit">
                       {selectedMapDestination.artworkUrl?.startsWith("/media/site-art/destinos/destiny2/")
@@ -500,6 +531,7 @@ export default function StellarMap({ game, onBack, onOpenLocation }: StellarMapP
                       LEER SOBRE ESTA ZONA
                     </a>
                   )}
+                  {zoneMapButtons}
                   {getDestinationArtworkUrl(selected) && (
                     <small className="stellar-image-credit">
                       {selected.sourceGame === "destiny2" ? "IMAGEN LOCAL DEL DESTINO" : "ARTE LOCAL DEL DESTINO"}
@@ -600,6 +632,23 @@ export default function StellarMap({ game, onBack, onOpenLocation }: StellarMapP
             </section>
           )}
         </>
+        {openZoneMap && (
+          <ModalLayer>
+          <div
+            aria-label={openZoneMap.label}
+            aria-modal="true"
+            className="activity-modal zone-map-modal"
+            onMouseDown={() => setZoneMapIndex(null)}
+            role="dialog"
+          >
+            <figure className="zone-map-figure" onMouseDown={(event) => event.stopPropagation()}>
+              <button aria-label="Cerrar el mapa" className="activity-panel-close" onClick={() => setZoneMapIndex(null)} type="button">×</button>
+              <img alt={openZoneMap.label} src={openZoneMap.src} />
+              <figcaption>{openZoneMap.label}</figcaption>
+            </figure>
+          </div>
+          </ModalLayer>
+        )}
       </section>
   );
 }

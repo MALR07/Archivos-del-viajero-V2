@@ -8,7 +8,17 @@ interface ArchiveLandingProps {
   onOpenGrimoire: () => void;
   onOpenUniverse: () => void;
   onOpenCharacters: () => void;
+  onOpenEnemies: () => void;
+  onOpenHistory: () => void;
 }
+
+/** Iconos oficiales de los menús de Destiny 2 (DestinyPresentationNodeDefinition), servidos por bungie.net. */
+const LANDING_ICONS = {
+  chronicles: "https://www.bungie.net/common/destiny2_content/icons/20f0a8628f9ad2d60bfe5e6324ee6cfe.png", // Historias
+  universe: "https://www.bungie.net/common/destiny2_content/icons/DestinyPresentationNodeDefinition_cd1c756720046ac6eded22b9a3d8c1bd.png", // Equipamiento
+  characters: "https://www.bungie.net/common/destiny2_content/icons/40615067d6d803fb623186c7a7989868.png", // La Vanguardia
+  enemies: "https://www.bungie.net/common/destiny2_content/icons/dac2ae265ef289fa89f9c8e7e30d01e6.png", // Destructor
+};
 
 const GAMES = [
   {
@@ -35,6 +45,8 @@ export default function ArchiveLanding({
   onOpenGrimoire,
   onOpenUniverse,
   onOpenCharacters,
+  onOpenEnemies,
+  onOpenHistory,
 }: ArchiveLandingProps) {
   return (
     <section className="landing-hub" aria-label="Entradas al archivo">
@@ -67,21 +79,21 @@ export default function ArchiveLanding({
 
       <div className="landing-destinations">
         <article className="landing-destination">
-          <span className="landing-symbol" aria-hidden="true">✦</span>
+          <img alt="" aria-hidden="true" className="landing-icon" src={LANDING_ICONS.chronicles} />
           <div>
-            <span className="eyebrow">GRIMORIO · LIBROS · LANZAMIENTOS · CRONOLOGÍA</span>
+            <span className="eyebrow">HISTORIA · GRIMORIO · LIBROS · RECORRIDO</span>
             <h3>Crónicas</h3>
-            <p>Lee el Grimorio de Destiny, explora los libros y lanzamientos y sigue el recorrido del Guardián.</p>
+            <p>Lee la historia de Destiny en orden, el Grimorio y los libros, y sigue el recorrido del Guardián.</p>
           </div>
           <div className="landing-actions">
+            <a href="/cronicas/historia" onClick={(event) => followInternalLink(event, onOpenHistory)}>HISTORIA</a>
             <a href="/destiny/grimorio" onClick={(event) => followInternalLink(event, onOpenGrimoire)}>GRIMORIO</a>
             <a href="/cronicas/libros" onClick={(event) => followInternalLink(event, () => onOpenChronicles("books"))}>LIBROS</a>
-            <a href="/cronicas/lanzamientos" onClick={(event) => followInternalLink(event, () => onOpenChronicles("releases"))}>LANZAMIENTOS</a>
             <a href="/cronicas/recorrido" onClick={(event) => followInternalLink(event, () => onOpenChronicles("timeline"))}>RECORRIDO</a>
           </div>
         </article>
         <a className="landing-universe" href="/universo/all/all" onClick={(event) => followInternalLink(event, onOpenUniverse)}>
-          <span className="landing-symbol" aria-hidden="true">⌕</span>
+          <img alt="" aria-hidden="true" className="landing-icon" src={LANDING_ICONS.universe} />
           <span>
             <span className="eyebrow">BÚSQUEDA TRANSVERSAL</span>
             <strong>Archivo del universo</strong>
@@ -89,11 +101,19 @@ export default function ArchiveLanding({
           </span>
         </a>
         <a className="landing-universe landing-characters" href="/personajes/all" onClick={(event) => followInternalLink(event, onOpenCharacters)}>
-          <span className="landing-symbol" aria-hidden="true">◈</span>
+          <img alt="" aria-hidden="true" className="landing-icon" src={LANDING_ICONS.characters} />
           <span>
             <span className="eyebrow">VENDEDORES · ALIADOS · LEYENDAS</span>
-            <strong>Personajes</strong>
+            <strong>Aliados</strong>
             <span>Habla con las figuras de la Torre y del sistema, de Destiny a Destiny 2.</span>
+          </span>
+        </a>
+        <a className="landing-universe landing-enemies" href="/enemigos/all" onClick={(event) => followInternalLink(event, onOpenEnemies)}>
+          <img alt="" aria-hidden="true" className="landing-icon" src={LANDING_ICONS.enemies} />
+          <span>
+            <span className="eyebrow">CAÍDOS · COLMENA · VEX · CABAL · POSEÍDOS</span>
+            <strong>Enemigos</strong>
+            <span>Especies, enemigos con nombre y jefes de incursión, con su historia.</span>
           </span>
         </a>
       </div>

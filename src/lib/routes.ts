@@ -11,7 +11,9 @@ export type ArchiveMode =
   | "releases"
   | "timeline"
   | "catalog"
-  | "characters";
+  | "characters"
+  | "enemies"
+  | "history";
 
 export interface ArchiveRoute {
   mode: ArchiveMode;
@@ -57,12 +59,19 @@ export function isSupportedArchivePath(pathname: string): boolean {
 
   if (section === "cronicas") {
     if (page === "recorrido") return parts.length === 2;
+    if (page === "historia") return parts.length === 2 || (parts.length === 3 && /^[a-z0-9-]+$/.test(detail));
     if (page !== "libros" && page !== "lanzamientos") return false;
     if (parts.length === 2 || (parts.length === 3 && Boolean(detail))) return true;
     return parts.length === 4 && catalogGames.includes(detail) && Boolean(identifier);
   }
 
   if (section === "personajes") {
+    if (parts.length === 1) return true;
+    if (!catalogGames.includes(page)) return false;
+    return parts.length === 2 || (parts.length === 3 && /^[a-z0-9-]+$/.test(detail));
+  }
+
+  if (section === "enemigos") {
     if (parts.length === 1) return true;
     if (!catalogGames.includes(page)) return false;
     return parts.length === 2 || (parts.length === 3 && /^[a-z0-9-]+$/.test(detail));
@@ -128,11 +137,17 @@ export function parseArchiveRoute(pathname: string): ArchiveRoute {
           : { mode: "releases", game: "all" };
     }
     if (parts[1] === "recorrido") return { mode: "timeline", game: "all" };
+    if (parts[1] === "historia") return { mode: "history", game: "all", detailId: parts[2] };
   }
   if (parts[0] === "personajes") {
     return parts[2]
       ? { mode: "characters", game: game(parts[1]), detailId: parts[2] }
       : { mode: "characters", game: game(parts[1]) };
+  }
+  if (parts[0] === "enemigos") {
+    return parts[2]
+      ? { mode: "enemies", game: game(parts[1]), detailId: parts[2] }
+      : { mode: "enemies", game: game(parts[1]) };
   }
   if (parts[0] === "universo") {
     const selectedGame = game(parts[1]);
@@ -181,6 +196,11 @@ export function pathForCharacters(game: ArchiveRoute["game"], characterId?: stri
   return characterId ? `/personajes/${gamePath}/${characterId}` : `/personajes/${gamePath}`;
 }
 
+export function pathForEnemies(game: ArchiveRoute["game"], enemyId?: string): string {
+  const gamePath = game === "destiny1" ? "destiny" : game === "destiny2" ? "destiny2" : "all";
+  return enemyId ? `/enemigos/${gamePath}/${enemyId}` : `/enemigos/${gamePath}`;
+}
+
 export function metadataForRoute(route: ArchiveRoute, groupTitle?: string, entryTitle?: string): { title: string; description: string } {
   if (entryTitle) return { title: `${entryTitle} — Archivo del Viajero`, description: `Descubre ${entryTitle} en el archivo de Destiny, con información y contexto en español.` };
   if (groupTitle) return { title: `${groupTitle} — Archivo del Viajero`, description: `Explora los relatos, el equipo y la historia de ${groupTitle} en Destiny.` };
@@ -196,7 +216,9 @@ export function metadataForRoute(route: ArchiveRoute, groupTitle?: string, entry
     releases: { title: "Lanzamientos de Destiny — Archivo del Viajero", description: "Consulta expansiones, temporadas y episodios de Destiny y Destiny 2." },
     timeline: { title: "Cronología de Destiny — Archivo del Viajero", description: "Sigue el recorrido de Destiny a través de sus expansiones y eras." },
     catalog: { title: "Archivo del universo de Destiny — Archivo del Viajero", description: "Busca armas, armaduras y objetos del universo de Destiny." },
-    characters: { title: "Personajes de Destiny — Archivo del Viajero", description: "Los personajes de Destiny y Destiny 2: vendedores, aliados y figuras de la Última Ciudad, con su retrato y su historia." },
+    history: { title: "Historia de Destiny en orden cronológico — Archivo del Viajero", description: "Todo el lore de Destiny y Destiny 2 en español y en orden cronológico: de la Luz y la Oscuridad a la Edad de Oro, el Colapso y cada expansión y temporada." },
+    enemies: { title: "Enemigos de Destiny — Archivo del Viajero", description: "Los enemigos de Destiny y Destiny 2 en español: Caídos, Colmena, Vex, Cabal, Poseídos, Despreciados y Pavor, con sus jefes de incursión y su historia." },
+    characters: { title: "Aliados de Destiny — Archivo del Viajero", description: "Los aliados de Destiny y Destiny 2: la Vanguardia, vendedores y figuras de la Última Ciudad, con su retrato y su historia." },
   };
   return content[route.mode];
 }

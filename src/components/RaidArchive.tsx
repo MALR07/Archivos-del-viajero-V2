@@ -7,6 +7,7 @@ import CatalogReader from "./CatalogReader";
 import { getRaidArtwork } from "../data/raid-artwork";
 import { ACTIVITY_ES_NAMES } from "../data/raid-pgcr.generated";
 import YouTubeFacade from "./YouTubeFacade";
+import ModalLayer from "./ModalLayer";
 import { followInternalLink } from "../lib/navigation";
 
 interface RaidArchiveProps {
@@ -146,6 +147,7 @@ function ActivityPanel({ activity, onClose, onSelectItem }: {
   }, [onClose]);
 
   return (
+    <ModalLayer>
     <div className="activity-modal" onMouseDown={onClose}>
     <article
       aria-labelledby="activity-panel-title"
@@ -191,6 +193,7 @@ function ActivityPanel({ activity, onClose, onSelectItem }: {
       </div>
     </article>
     </div>
+    </ModalLayer>
   );
 }
 

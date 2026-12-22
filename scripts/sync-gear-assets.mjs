@@ -16,11 +16,6 @@ import { findSqlitePayload } from "./d1-grimoire.mjs";
 const BUNGIE = "https://www.bungie.net";
 const FILE_NAME = /^[a-z0-9_.-]{1,120}$/i;
 
-function signedId(hash) {
-  const value = Number(hash);
-  return value > 0x7fffffff ? value - 0x100000000 : value;
-}
-
 function cleanList(list) {
   return Array.isArray(list) ? list.filter((name) => typeof name === "string" && FILE_NAME.test(name)) : [];
 }
@@ -52,6 +47,58 @@ function compactAsset(raw) {
   };
 }
 
+/**
+ * Cruza los hashes del catálogo con la tabla de modelos. Acepta el id guardado
+ * con o sin signo (según la versión de la base, Bungie usa uno u otro).
+ */
+function matchAssets(database, hashes, version) {
+  const tables = database.exec("SELECT name FROM sqlite_master WHERE type = 'table'")[0]?.values.flat() ?? [];
+  const table = tables.find((name) => /gearasset/i.test(String(name)));
+  if (!table) {
+    console.warn(`Modelos 3D: la base v${version} no tiene tabla de modelos (tablas: ${tables.join(", ") || "ninguna"}).`);
+    return [];
+  }
+  const columns = (database.exec(`PRAGMA table_info("${table}")`)[0]?.values ?? []).map((column) => String(column[1]));
+  const idColumn = columns.find((name) => /^(id|key|hash)$/i.test(name)) ?? columns[0];
+  const jsonColumn = columns.find((name) => /^json$/i.test(name)) ?? columns[1];
+
+  // id sin signo -> id tal y como está guardado.
+  const storedIds = new Map();
+  const idRows = database.exec(`SELECT "${idColumn}" FROM "${table}"`)[0]?.values ?? [];
+  for (const [stored] of idRows) {
+    const value = Number(stored);
+    if (Number.isFinite(value)) storedIds.set(String(value < 0 ? value + 0x100000000 : value), stored);
+  }
+
+  const statement = database.prepare(`SELECT "${jsonColumn}" FROM "${table}" WHERE "${idColumn}" = ?`);
+  const rows = [];
+  let found = 0;
+  for (const hash of hashes) {
+    const stored = storedIds.get(String(Number(hash)));
+    if (stored === undefined) continue;
+    found += 1;
+    statement.bind([stored]);
+    if (statement.step()) {
+      try {
+        const asset = compactAsset(JSON.parse(String(statement.get()[0])));
+        if (asset) rows.push([hash, JSON.stringify(asset)]);
+      } catch {
+        // Entrada corrupta: se ignora.
+      }
+    }
+    statement.reset();
+  }
+  statement.free();
+
+  const sampleIds = [...storedIds.keys()].slice(0, 3).join(", ");
+  console.log(
+    `Modelos 3D (base v${version}, tabla ${table}): ${storedIds.size} modelos; ` +
+    `${found} de ${hashes.length} armas/armaduras del catálogo coinciden; ${rows.length} con geometría. ` +
+    `Ejemplos de id: ${sampleIds || "ninguno"}; del catálogo: ${hashes.slice(0, 3).join(", ")}.`,
+  );
+  return rows;
+}
+
 async function main() {
   const apiKey = process.env.BUNGIE_API_KEY?.trim();
   if (!apiKey) throw new Error("BUNGIE_API_KEY no está configurada.");
@@ -61,40 +108,45 @@ async function main() {
   });
   if (!manifestResponse.ok) throw new Error(`Manifiesto: HTTP ${manifestResponse.status}`);
   const manifest = (await manifestResponse.json()).Response;
-  const gearDatabase = (manifest.mobileGearAssetDataBases ?? []).at(-1);
-  if (!gearDatabase?.path) {
-    console.warn("Bungie no publica mobileGearAssetDataBases: no hay modelos 3D que enlazar.");
-    return;
+  const gearDatabases = (manifest.mobileGearAssetDataBases ?? []).filter((entry) => entry?.path);
+  if (gearDatabases.length === 0) {
+    // Se lanza como error para que el bootstrap no la marque como hecha y la reintente.
+    throw new Error("Bungie no publica mobileGearAssetDataBases: no hay modelos 3D que enlazar.");
   }
-
-  const zipped = await fetch(`${BUNGIE}${gearDatabase.path}`, { signal: AbortSignal.timeout(300_000) });
-  if (!zipped.ok) throw new Error(`Base de datos de modelos: HTTP ${zipped.status}`);
-  const wasmPath = resolve(dirname(fileURLToPath(import.meta.url)), "../node_modules/sql.js/dist/sql-wasm.wasm");
-  const SQL = await initSqlJs({ locateFile: () => wasmPath });
-  const database = new SQL.Database(findSqlitePayload(new Uint8Array(await zipped.arrayBuffer())));
 
   const catalog = await pool.query(
-    `SELECT DISTINCT split_part(bungie_id, ':', 2) AS hash
+    // El catálogo guarda «d2:item:<hash>»; se acepta también el formato antiguo «d2:<hash>».
+    `SELECT DISTINCT regexp_replace(bungie_id, '^d2:(item:)?', '') AS hash
      FROM game_catalog_entries
-     WHERE source_game = 'destiny2' AND category IN ('weapons', 'armor') AND bungie_id LIKE 'd2:%'`,
+     WHERE source_game = 'destiny2' AND category IN ('weapons', 'armor') AND bungie_id ~ '^d2:(item:)?[0-9]+$'`,
   );
-  const statement = database.prepare("SELECT json FROM DestinyGearAssetsDefinition WHERE id = ?");
-  const rows = [];
-  for (const { hash } of catalog.rows) {
-    if (!/^\d+$/.test(hash)) continue;
-    statement.bind([signedId(hash)]);
-    if (statement.step()) {
-      try {
-        const asset = compactAsset(JSON.parse(statement.get()[0]));
-        if (asset) rows.push([hash, JSON.stringify(asset)]);
-      } catch {
-        // Entrada corrupta: se ignora.
-      }
-    }
-    statement.reset();
+  const hashes = catalog.rows.map(({ hash }) => hash).filter((hash) => /^\d+$/.test(hash));
+  if (hashes.length === 0) {
+    throw new Error("El catálogo de Destiny 2 está vacío: sincronízalo antes de enlazar los modelos 3D.");
   }
-  statement.free();
-  database.close();
+
+  const wasmPath = resolve(dirname(fileURLToPath(import.meta.url)), "../node_modules/sql.js/dist/sql-wasm.wasm");
+  const SQL = await initSqlJs({ locateFile: () => wasmPath });
+
+  // De la más nueva a la más antigua: se usa la primera que tenga coincidencias.
+  let rows = [];
+  for (const gearDatabase of [...gearDatabases].reverse()) {
+    const zipped = await fetch(`${BUNGIE}${gearDatabase.path}`, { signal: AbortSignal.timeout(300_000) });
+    if (!zipped.ok) {
+      console.warn(`Modelos 3D: la base v${gearDatabase.version} respondió HTTP ${zipped.status}.`);
+      continue;
+    }
+    const database = new SQL.Database(findSqlitePayload(new Uint8Array(await zipped.arrayBuffer())));
+    try {
+      rows = matchAssets(database, hashes, gearDatabase.version);
+    } finally {
+      database.close();
+    }
+    if (rows.length > 0) break;
+  }
+  if (rows.length === 0) {
+    throw new Error("Ningún arma/armadura del catálogo aparece en la base de datos de modelos de Bungie.");
+  }
 
   const client = await pool.connect();
   try {

@@ -10,7 +10,11 @@ const CATALOG_SYNC_VERSION = "v17";
 const RAID_IMAGES_SYNC_VERSION = "v4";
 const LORE_GROUPS_SYNC_VERSION = "v23";
 const RELEASE_ITEMS_SYNC_VERSION = "v3";
-const GEAR_ASSETS_SYNC_VERSION = "v1";
+// v2: se repite porque la v1 podía darse por hecha sin haber guardado ningún modelo.
+const GEAR_ASSETS_SYNC_VERSION = "v2";
+// Va ligada a la versión de release-items: si esa tabla se reescribe, se vuelve a corregir encima.
+// v2: antes leía mal el id del catálogo («d2:item:<hash>») y no corregía ningún objeto.
+const ITEM_SEASONS_SYNC_VERSION = `v2-${RELEASE_ITEMS_SYNC_VERSION}`;
 const SYNC_TASKS = [
   { key: `destiny2-${SYNC_VERSION}`, script: "sync-lore.mjs", label: "Destiny 2" },
   { key: `destiny1-${D1_SYNC_VERSION}`, script: "sync-d1-grimoire.mjs", label: "Grimorio de Destiny 1" },
@@ -34,7 +38,14 @@ const SYNC_TASKS = [
     label: "Modelos 3D oficiales de armas y armaduras",
     requires: `catalog-d2-${CATALOG_SYNC_VERSION}`,
   },
+  {
+    key: `item-seasons-${ITEM_SEASONS_SYNC_VERSION}`,
+    script: "sync-item-seasons.mjs",
+    label: "Temporada/expansión de cada objeto de Destiny 2",
+    requires: `release-items-${RELEASE_ITEMS_SYNC_VERSION}`,
+  },
 ];
+
 
 function runScript(script) {
   const result = spawnSync(process.execPath, [fileURLToPath(new URL(script, import.meta.url))], {

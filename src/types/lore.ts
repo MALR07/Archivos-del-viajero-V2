@@ -76,6 +76,8 @@ export interface CatalogEntry {
   sourceUrl: string | null;
   /** Fuente oficial (solo viene al filtrar por fuente). */
   sourceText?: string | null;
+  /** Marca de agua de temporada de Destiny 2 (el iconito que el juego pinta en la esquina del icono). */
+  watermarkUrl?: string | null;
 }
 
 export interface CatalogPage {

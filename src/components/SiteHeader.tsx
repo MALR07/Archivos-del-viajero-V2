@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import { followInternalLink } from "../lib/navigation";
 import { setSoundsEnabled, soundsEnabled } from "../lib/ui-sound";
 import MusicPlayer from "./MusicPlayer";
@@ -11,7 +11,7 @@ export type EraPreference = "auto" | SiteEra;
  * la de Destiny 2 y los botones AUTO / D1 se ven desactivados. El código de D1 se conserva.
  */
 export const D1_INTERFACE_ENABLED = false;
-export type HeaderSection = "home" | "destiny1" | "destiny2" | "grimoire" | "books" | "timeline" | "universe" | "characters";
+export type HeaderSection = "home" | "destiny1" | "destiny2" | "grimoire" | "books" | "timeline" | "universe" | "characters" | "enemies" | "history";
 
 interface SiteHeaderProps {
   onHome: () => void;
@@ -21,6 +21,8 @@ interface SiteHeaderProps {
   onTimeline: () => void;
   onCatalog: () => void;
   onCharacters: () => void;
+  onEnemies: () => void;
+  onHistory: () => void;
   era: SiteEra;
   eraPreference: EraPreference;
   onEraChange: (preference: EraPreference) => void;
@@ -29,6 +31,10 @@ interface SiteHeaderProps {
   sectionTitle: string;
   sectionSubtitle: string;
 }
+
+interface NavLink { section: HeaderSection; href: string; label: string; onOpen: () => void }
+interface NavGroupItem extends NavLink { hint: string }
+type NavEntry = NavLink | { id: string; label: string; items: NavGroupItem[] };
 
 const ERA_OPTIONS: { value: EraPreference; label: string; title: string }[] = [
   { value: "auto", label: "AUTO", title: "El estilo sigue al juego que estás explorando" },
@@ -44,6 +50,8 @@ export default function SiteHeader({
   onTimeline,
   onCatalog,
   onCharacters,
+  onEnemies,
+  onHistory,
   era,
   eraPreference,
   onEraChange,
@@ -52,15 +60,36 @@ export default function SiteHeader({
   sectionSubtitle,
 }: SiteHeaderProps) {
   const [sfxOn, setSfxOn] = useState(soundsEnabled);
-  const tabs: { section: HeaderSection; href: string; label: string; onOpen: () => void }[] = [
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  // Cuatro entradas en vez de nueve: los juegos sueltos y dos grupos con menú desplegable.
+  const nav: NavEntry[] = [
     { section: "destiny1", href: "/destiny", label: "Destiny", onOpen: () => onGame("destiny1") },
     { section: "destiny2", href: "/destiny2", label: "Destiny 2", onOpen: () => onGame("destiny2") },
-    { section: "grimoire", href: "/destiny/grimorio", label: "Grimorio", onOpen: onGrimoire },
-    { section: "books", href: "/cronicas/libros", label: "Libros", onOpen: onBooks },
-    { section: "timeline", href: "/cronicas/recorrido", label: "Recorrido", onOpen: onTimeline },
-    { section: "universe", href: "/universo/all/all", label: "Archivo", onOpen: onCatalog },
-    { section: "characters", href: "/personajes/all", label: "Personajes", onOpen: onCharacters },
+    {
+      id: "cronicas",
+      label: "Crónicas",
+      items: [
+        { section: "history", href: "/cronicas/historia", label: "Historia", hint: "Todo el lore en orden", onOpen: onHistory },
+        { section: "grimoire", href: "/destiny/grimorio", label: "Grimorio", hint: "Las cartas de Destiny", onOpen: onGrimoire },
+        { section: "books", href: "/cronicas/libros", label: "Libros", hint: "Los libros de Bungie", onOpen: onBooks },
+        { section: "timeline", href: "/cronicas/recorrido", label: "Recorrido", hint: "Campañas en vídeo", onOpen: onTimeline },
+      ],
+    },
+    {
+      id: "universo",
+      label: "Universo",
+      items: [
+        { section: "universe", href: "/universo/all/all", label: "Archivo", hint: "Armas, armaduras y más", onOpen: onCatalog },
+        { section: "characters", href: "/personajes/all", label: "Aliados", hint: "Vanguardia, vendedores y amigos", onOpen: onCharacters },
+        { section: "enemies", href: "/enemigos/all", label: "Enemigos", hint: "Especies y jefes", onOpen: onEnemies },
+      ],
+    },
   ];
+  const openLink = (event: MouseEvent<HTMLAnchorElement>, onOpen: () => void) => {
+    setOpenGroup(null);
+    event.currentTarget.blur();
+    followInternalLink(event, onOpen);
+  };
 
   return (
     <header className="site-header">
@@ -72,17 +101,54 @@ export default function SiteHeader({
         </span>
       </a>
       <nav className="top-nav" aria-label="Navegación principal">
-        {tabs.map((tab) => (
-          <a
-            aria-current={activeSection === tab.section ? "page" : undefined}
-            className={activeSection === tab.section ? "nav-current" : undefined}
-            href={tab.href}
-            key={tab.section}
-            onClick={(event) => followInternalLink(event, tab.onOpen)}
-          >
-            {tab.label}
-          </a>
-        ))}
+        {nav.map((entry) => {
+          if (!("items" in entry)) {
+            return (
+              <a
+                aria-current={activeSection === entry.section ? "page" : undefined}
+                className={activeSection === entry.section ? "nav-current" : undefined}
+                href={entry.href}
+                key={entry.section}
+                onClick={(event) => openLink(event, entry.onOpen)}
+              >
+                {entry.label}
+              </a>
+            );
+          }
+          const current = entry.items.some((item) => item.section === activeSection);
+          const open = openGroup === entry.id;
+          return (
+            <div
+              className={`nav-group${open ? " nav-group-open" : ""}`}
+              key={entry.id}
+              onMouseLeave={() => setOpenGroup((value) => (value === entry.id ? null : value))}
+            >
+              <button
+                aria-controls={`nav-menu-${entry.id}`}
+                aria-expanded={open}
+                className={`nav-group-toggle${current ? " nav-current" : ""}`}
+                onClick={() => setOpenGroup(open ? null : entry.id)}
+                type="button"
+              >
+                {entry.label}
+              </button>
+              <div className="nav-menu" id={`nav-menu-${entry.id}`}>
+                {entry.items.map((item) => (
+                  <a
+                    aria-current={activeSection === item.section ? "page" : undefined}
+                    className={activeSection === item.section ? "nav-menu-current" : undefined}
+                    href={item.href}
+                    key={item.section}
+                    onClick={(event) => openLink(event, item.onOpen)}
+                  >
+                    <strong>{item.label}</strong>
+                    <small>{item.hint}</small>
+                  </a>
+                ))}
+              </div>
+            </div>
+          );
+        })}
       </nav>
       <div className="header-tools">
         <div aria-label={`Estilo de los menús (ahora ${era === "d1" ? "Destiny" : "Destiny 2"})`} className="era-switch" role="group">

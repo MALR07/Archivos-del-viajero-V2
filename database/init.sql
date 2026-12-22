@@ -120,6 +120,8 @@ ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS item_type VARCHAR(120)
 ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS icon_url VARCHAR(500);
 -- Fuente oficial del objeto (p. ej. «Fuente: incursión "Último deseo"»), en inglés y español.
 ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS source_text TEXT;
+-- Marca de agua de temporada de Destiny 2 (el iconito de la esquina del icono). Lo rellena sync-item-seasons.mjs.
+ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS watermark_url VARCHAR(500);
 
 CREATE INDEX IF NOT EXISTS game_catalog_category_title_idx
     ON game_catalog_entries (category, title_es, title_en);

@@ -4,6 +4,8 @@ import { decodeHtmlEntities, stripHtmlMarkup } from "../lib/text";
 import type { LoreEntry, LoreReference } from "../types/lore";
 import ReadAloud from "./ReadAloud";
 import YouTubeFacade from "./YouTubeFacade";
+import ModalLayer from "./ModalLayer";
+import RelatedLinks from "./RelatedLinks";
 
 interface LoreReaderProps {
   entry: LoreEntry;
@@ -127,7 +129,7 @@ export default function LoreReader({ entry, onClose, onOpenReference, presentati
     .map((cinematic) => ({ ...cinematic, embedUrl: getYouTubeEmbedUrl(cinematic.youtubeUrl) }))
     .filter((cinematic) => cinematic.embedUrl !== null);
 
-  return (
+  const view = (
     <div className={isPage ? "reader-page" : "reader-backdrop"} onMouseDown={isPage ? undefined : onClose}>
       <article
         aria-labelledby="reader-title"
@@ -212,6 +214,10 @@ export default function LoreReader({ entry, onClose, onOpenReference, presentati
               )}
             </section>
           )}
+          <RelatedLinks
+            subject={{ names: [], text: `${entry.titleEn} ${entry.contentEn}`, self: { kind: "lore", id: entry.id } }}
+            title="Conectado con · salta a otras secciones"
+          />
           <section className="cinematic-section">
             <div className="section-heading">
               <span className="eyebrow">PARA VER Y ESCUCHAR</span>
@@ -237,4 +243,5 @@ export default function LoreReader({ entry, onClose, onOpenReference, presentati
       </article>
     </div>
   );
+  return isPage ? view : <ModalLayer>{view}</ModalLayer>;
 }

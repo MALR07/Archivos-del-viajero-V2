@@ -5,6 +5,8 @@ import type { CatalogEntry } from "../types/lore";
 import { useState } from "react";
 import InspectViewer from "./InspectViewer";
 import GearModelViewer from "./GearModelViewer";
+import ModalLayer from "./ModalLayer";
+import RelatedLinks from "./RelatedLinks";
 
 const CATEGORY_LABELS: Record<CatalogEntry["category"], string> = {
   weapons: "ARMA",
@@ -43,13 +45,14 @@ export default function CatalogReader({ entry, onClose, largeArtwork = false }: 
     : null;
   // Modelo 3D oficial (geometría de Bungie) para exóticos y legendarios de Destiny 2, incluidas las piezas de raid.
   const modelHash = isGear && entry.sourceGame === "destiny2" && (tier === "exotic" || tier === "legendary")
-    ? /^d2:(\d{1,10})$/.exec(entry.bungieId ?? "")?.[1] ?? null
+    ? /^d2:(?:item:)?(\d{1,10})$/.exec(entry.bungieId ?? "")?.[1] ?? null
     : null;
   const [failedModelHash, setFailedModelHash] = useState<string | null>(null);
   const showModel = Boolean(modelHash) && failedModelHash !== modelHash;
   const destinyWikiSearch = `https://www.destinypedia.com/Special:Search?search=${encodeURIComponent(entry.titleEn || entry.title)}`;
 
   return (
+    <ModalLayer>
     <div className="reader-backdrop" onMouseDown={onClose}>
       <article
         aria-labelledby="catalog-reader-title"
@@ -76,6 +79,7 @@ export default function CatalogReader({ entry, onClose, largeArtwork = false }: 
             <InspectViewer
               fallbackUrl={entry.iconUrl}
               imageUrl={inspectUrl}
+              note={modelHash ? "VISTA 2D · ESTE OBJETO NO TIENE MODELO 3D DISPONIBLE" : undefined}
               tier={tier}
               title={decodeHtmlEntities(entry.title)}
             />
@@ -128,7 +132,7 @@ export default function CatalogReader({ entry, onClose, largeArtwork = false }: 
           {flavorText && !hasDuplicateFlavorText && (
             <>
               <span className="catalog-reader-label">TEXTO DE AMBIENTACIÓN</span>
-              <p className="reader-text">{decodeHtmlEntities(flavorText)}</p>
+              <p className="reader-text reader-text-flavor">{decodeHtmlEntities(flavorText)}</p>
               <p className="translation-note">
                 {flavorLanguage === "es"
                   ? "Texto localizado del manifiesto oficial en español."
@@ -136,11 +140,19 @@ export default function CatalogReader({ entry, onClose, largeArtwork = false }: 
               </p>
             </>
           )}
+          <RelatedLinks
+            subject={{
+              names: [entry.titleEn || entry.title],
+              text: [entry.descriptionEn, entry.flavorTextEn, entry.summaryEs].filter(Boolean).join(" "),
+              self: { kind: "catalog", id: entry.id },
+            }}
+          />
           <a className="source-link" href={destinyWikiSearch} rel="noreferrer" target="_blank">
             BUSCAR ESTE OBJETO EN LA WIKI DE DESTINY
           </a>
         </div>
       </article>
     </div>
+    </ModalLayer>
   );
 }

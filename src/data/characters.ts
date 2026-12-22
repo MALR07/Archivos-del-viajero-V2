@@ -20,6 +20,11 @@ export interface CharacterProfile {
   lore: string;
   wiki: string;
   image?: string;
+  /**
+   * Frases icónicas con su audio en español (clips tuyos en public/media/audio/personajes/).
+   * Ejemplo: voiceLines: [{ quote: "…", src: "/media/audio/personajes/zavala-1.mp3" }]
+   */
+  voiceLines?: { quote: string; src: string }[];
 }
 
 export const CHARACTERS: CharacterProfile[] = [
@@ -212,27 +217,8 @@ export const CHARACTERS: CharacterProfile[] = [
     wiki: "https://www.destinypedia.com/The_Speaker",
     image: "/media/site-art/personajes/speaker.jpg",
   },
-  {
-    id: "oryx", name: "Oryx", aliases: [],
-    role: "El Rey de los Poseídos", games: ["destiny1"], faction: "Colmena",
-    lore: "Dios-rey de la Colmena que vino a vengar a su hijo Crota. Su Acorazado se ancló en los anillos de Saturno y su caída en la incursión de la Caída del Rey es leyenda.",
-    wiki: "https://www.destinypedia.com/Oryx",
-    image: "/media/site-art/personajes/oryx.jpg",
-  },
-  {
-    id: "savathun", name: "Savathûn", aliases: [],
-    role: "La Reina Bruja", games: ["destiny2"], faction: "Colmena",
-    lore: "Diosa del engaño y hermana de Oryx. Robó la Luz y construyó su Mundo Trono a base de mentiras, hasta que su verdad quedó al descubierto en La Reina Bruja.",
-    wiki: "https://www.destinypedia.com/Savath%C3%BBn",
-    image: "/media/site-art/personajes/savathun.jpg",
-  },
-  {
-    id: "calus", name: "Calus", aliases: ["Emperor Calus"],
-    role: "Emperador cabal", games: ["destiny2"], faction: "Leviatán",
-    lore: "Emperador exiliado del Imperio Cabal, amante del placer y de los espectáculos. Desde el Leviatán buscó un sentido al fin de todo, hasta convertirse en Discípulo del Testigo.",
-    wiki: "https://www.destinypedia.com/Calus",
-    image: "/media/site-art/personajes/calus.jpg",
-  },
+  // Oryx, Savathûn, Calus, el Testigo, Eramis y Riven no van aquí: tienen su ficha en Enemigos
+  // (public/data/enemies.json) y se enlazan desde «Conectado con».
   {
     id: "caiatl", name: "Caiatl", aliases: ["Caiatl", "Empress Caiatl"],
     role: "Emperatriz cabal", games: ["destiny2"], faction: "Cabal",
@@ -240,11 +226,221 @@ export const CHARACTERS: CharacterProfile[] = [
     wiki: "https://www.destinypedia.com/Caiatl",
     image: "/media/site-art/personajes/caiatl.jpg",
   },
+
+  // ── Personajes de temporadas, episodios y expansiones (no son vendedores del manifiesto) ──
   {
-    id: "witness", name: "El Testigo", aliases: [],
-    role: "Enemigo final de la saga de la Luz y la Oscuridad", games: ["destiny2"], faction: "Oscuridad",
-    lore: "Entidad formada por una civilización entera que quiso dar un «sentido final» al universo. Persiguió al Viajero a través de las eras y fue derrotado en La Forma Final.",
-    wiki: "https://www.destinypedia.com/The_Witness",
-    image: "/media/site-art/personajes/witness.jpg",
+    id: "sloane", name: "Sloane", aliases: ["Deputy Commander Sloane", "Sloane"],
+    role: "Subcomandante de la Vanguardia", games: ["destiny2"], faction: "Vanguardia",
+    lore: "Titán y exploradora de la Vanguardia. Durante la Guerra Roja fue la mano derecha de Zavala y aseguró Titán como puesto avanzado. Años después se unió a Ahsa, una criatura enemiga del Testigo, y quedó parcialmente poseída.",
+    wiki: "https://www.destinypedia.com/Sloane",
+    image: "/media/site-art/personajes/sloane.jpg",
+  },
+  {
+    id: "failsafe", name: "Failsafe", aliases: ["Failsafe"],
+    role: "IA de la nave colonia Éxodo Negro", games: ["destiny2"], faction: "Nessus",
+    lore: "Ordenador central de la nave colonia Éxodo Negro, varada en Nessus desde la Edad de Oro. Por los daños en su sistema alterna entre dos personalidades: una alegre y servicial, y otra deprimida y sarcástica. Acabó siendo una aliada inseparable de los Guardianes.",
+    wiki: "https://www.destinypedia.com/Failsafe",
+    image: "/media/site-art/personajes/failsafe.jpg",
+  },
+  {
+    id: "asher", name: "Asher Mir", aliases: ["Asher Mir"],
+    role: "Investigador de los Vex en Ío", games: ["destiny2"], faction: "Escribas de Gensym",
+    lore: "Hechicero insomne, gruñón y brillante, experto en los Vex. En la Guerra Roja montó un puesto de investigación en Ío para estudiar a los Vex y curar el virus que transformaba poco a poco su brazo. Ayudó a Eris Morn a investigar la Oscuridad.",
+    wiki: "https://www.destinypedia.com/Asher_Mir",
+    image: "/media/site-art/personajes/asher.jpg",
+  },
+  {
+    id: "vance", name: "Hermano Vance", aliases: ["Brother Vance"],
+    role: "Discípulo del Culto de Osiris", games: ["destiny1", "destiny2"], faction: "Culto de Osiris",
+    lore: "Discípulo ciego y portavoz del Culto de Osiris. Durante la Rebelión de los Lobos reclutó a los mejores Guardianes para las Pruebas de Osiris desde el Arrecife y después dirigió el Faro de Mercurio, siempre esperando el regreso de su maestro.",
+    wiki: "https://www.destinypedia.com/Brother_Vance",
+    image: "/media/site-art/personajes/vance.jpg",
+  },
+  {
+    id: "lakshmi", name: "Lakshmi-2", aliases: ["Lakshmi-2"],
+    role: "Líder del Culto de la Guerra Futura", games: ["destiny1", "destiny2"], faction: "Culto de la Guerra Futura",
+    lore: "Exo líder del Culto de la Guerra Futura y representante en el Consenso de la Ciudad. Su mente guardaba la huella de Maya Sundaresh. Su muerte provocó el colapso de su facción.",
+    wiki: "https://www.destinypedia.com/Lakshmi-2",
+    image: "/media/site-art/personajes/lakshmi.jpg",
+  },
+  {
+    id: "hideo", name: "Ejecutor Hideo", aliases: ["Executor Hideo"],
+    role: "Líder de la Nueva Monarquía", games: ["destiny1", "destiny2"], faction: "Nueva Monarquía",
+    lore: "Representante de la Nueva Monarquía en el Consenso de la Última Ciudad. Desde la Torre ofrecía armas y armaduras con los colores de su facción, partidaria de un gobierno fuerte y unido en torno a los Guardianes.",
+    wiki: "https://www.destinypedia.com/Executor_Hideo",
+    image: "/media/site-art/personajes/hideo.jpg",
+  },
+  {
+    id: "jalaal", name: "Arach Jalaal", aliases: ["Arach Jalaal"],
+    role: "Líder de la Órbita Muerta", games: ["destiny1", "destiny2"], faction: "Órbita Muerta",
+    lore: "Insomne que representaba a la Órbita Muerta en el Consenso. Pasaba los días en los hangares de la Torre preparando la flota con la que su facción quería abandonar la Tierra para buscar un nuevo hogar lejos del Viajero.",
+    wiki: "https://www.destinypedia.com/Arach_Jalaal",
+    image: "/media/site-art/personajes/jalaal.jpg",
+  },
+  {
+    id: "shaw", name: "Shaw Han", aliases: ["Shaw Han"],
+    role: "Explorador del Cosmódromo", games: ["destiny2"], faction: "Vanguardia",
+    lore: "Cazador al servicio de la Vanguardia que guía a los nuevos Guardianes en el Cosmódromo. Perdió a su escuadra en una emboscada de la Colmena de Navôta y, desde entonces, vigila la Antigua Rusia como su punto de patrulla.",
+    wiki: "https://www.destinypedia.com/Shaw_Han",
+    image: "/media/site-art/personajes/shaw.jpg",
+  },
+  {
+    id: "eva", name: "Eva Levante", aliases: ["Eva Levante"],
+    role: "Diseñadora de la Torre", games: ["destiny1", "destiny2"], faction: "Última Ciudad",
+    lore: "Humana que vestía a los Guardianes en la Torre con sus emblemas y shaders. En la Guerra Roja organizó la resistencia dentro de la Ciudad ocupada por la Legión Roja; hoy dirige los eventos de temporada, como La Aurora y el Festival de los Perdidos.",
+    wiki: "https://www.destinypedia.com/Eva_Levante",
+    image: "/media/site-art/personajes/eva.jpg",
+  },
+  {
+    id: "tyra", name: "Tyra Karn", aliases: ["Tyra Karn"],
+    role: "Criptarca de los Señores de Hierro", games: ["destiny1", "destiny2"], faction: "Criptarquía",
+    lore: "Criptarca insomne que guardó la historia de los Señores de Hierro en la Edad Oscura y ayudó a fundar la Criptarquía. Volvió al Templo de Hierro durante la crisis de SIVA y más tarde custodió los archivos que esconde el Cosmódromo.",
+    wiki: "https://www.destinypedia.com/Tyra_Karn",
+    image: "/media/site-art/personajes/tyra.jpg",
+  },
+  {
+    id: "shiro", name: "Shiro-4", aliases: ["Shiro-4"],
+    role: "Explorador de la Vanguardia", games: ["destiny1", "destiny2"], faction: "Vanguardia",
+    lore: "Guardián exo, armero experto y explorador de confianza de la Vanguardia. Coordinó con Saladin y Cayde la campaña contra los Caídos durante la crisis de SIVA desde el Templo de Hierro, acompañado de su Espectro Suzume.",
+    wiki: "https://www.destinypedia.com/Shiro-4",
+    image: "/media/site-art/personajes/shiro.jpg",
+  },
+  {
+    id: "sagira", name: "Sagira", aliases: ["Sagira"],
+    role: "Espectro de Osiris", games: ["destiny2"], faction: "Osiris",
+    lore: "Espectro del legendario Osiris, ingeniosa y mordaz. Para esconder a su Guardián de Panoptes, que podía verla, Osiris la sacó del Bosque Infinito; así guio a los Guardianes en La Maldición de Osiris.",
+    wiki: "https://www.destinypedia.com/Sagira",
+    image: "/media/site-art/personajes/sagira.jpg",
+  },
+  {
+    id: "eido", name: "Eido", aliases: ["Eido"],
+    role: "Escriba de la Casa de la Luz", games: ["destiny2"], faction: "Casa de la Luz",
+    lore: "Eliksni curiosa y valiente, escriba de la Casa de la Luz e hija adoptiva de Mithrax. Lleva el nombre de Sjur Eido, la antigua Ira de la Reina. Estudia la Oscuridad y el Viajero con un entusiasmo que contagia a los Guardianes.",
+    wiki: "https://www.destinypedia.com/Eido",
+    image: "/media/site-art/personajes/eido.jpg",
+  },
+  {
+    id: "nimbus", name: "Nimbus", aliases: ["Nimbus"],
+    role: "Caminante de las Nubes de Neomuna", games: ["destiny2"], faction: "Neomuna",
+    lore: "El último de los Caminantes de las Nubes, los defensores cibernéticos de Neomuna. Impulsivo y entregado, aprendió de Rohan a proteger la ciudad y lucha junto a los Guardianes y la Coalición contra el Testigo.",
+    wiki: "https://www.destinypedia.com/Nimbus",
+    image: "/media/site-art/personajes/nimbus.jpg",
+  },
+  {
+    id: "rohan", name: "Rohan", aliases: ["Rohan"],
+    role: "Caminante de las Nubes", games: ["destiny2"], faction: "Neomuna",
+    lore: "Veterano de los Caminantes de las Nubes y mentor de Nimbus. Cayó defendiendo Neomuna de Calus y la Legión de las Sombras al comienzo de Eclipse.",
+    wiki: "https://www.destinypedia.com/Rohan",
+    image: "/media/site-art/personajes/rohan.jpg",
+  },
+  {
+    id: "fynch", name: "Fynch", aliases: ["Fynch"],
+    role: "Espectro del Mundo del Trono", games: ["destiny2"], faction: "Mundo del Trono de Savathûn",
+    lore: "Espectro que sirvió a la Colmena Lúcida de Savathûn. Arrepentido, se convirtió en aliado de los Guardianes en el Mundo del Trono y les ayudó a desvelar cómo la Reina Bruja había robado la Luz.",
+    wiki: "https://www.destinypedia.com/Fynch",
+    image: "/media/site-art/personajes/fynch.jpg",
+  },
+  {
+    id: "lodi", name: "Lodi", aliases: ["Lodi"],
+    role: "Emisario de los Nueve", games: ["destiny2"], faction: "Los Nueve",
+    lore: "Humano de la Era Espacial, nacido Louis Yero, arrastrado a través del tiempo para convertirse en el actual Emisario de los Nueve. Acompaña a los Guardianes en Kepler durante Los Confines del Destino.",
+    wiki: "https://www.destinypedia.com/Lodi",
+    image: "/media/site-art/personajes/lodi.jpg",
+  },
+  {
+    id: "chioma", name: "Chioma Esi", aliases: ["Chioma Esi"],
+    role: "Científica de la Edad de Oro", games: ["destiny2"], faction: "Colectivo Ishtar",
+    lore: "Investigadora del Colectivo Ishtar en Venus y esposa de Maya Sundaresh. Durante el Colapso huyó a bordo del Éxodo Índigo hasta Neptuno, donde descubrió el Velo y fundó la ciudad de Neomuna.",
+    wiki: "https://www.destinypedia.com/Chioma_Esi",
+    image: "/media/site-art/personajes/chioma.jpg",
+  },
+  {
+    id: "efrideet", name: "Lady Efrideet", aliases: ["Lady Efrideet"],
+    role: "Señora de Hierro", games: ["destiny1", "destiny2"], faction: "Señores de Hierro",
+    lore: "Cazadora y la más joven de los Señores de Hierro. No luchó en la batalla del Sitio 6, así que sobrevivió a la destrucción de la orden. Abandonó la Tierra con otros Portadores de la Luz para explorar nuevas formas de usar su poder.",
+    wiki: "https://www.destinypedia.com/Lady_Efrideet",
+    image: "/media/site-art/personajes/efrideet.jpg",
+  },
+  {
+    id: "felwinter", name: "Lord Felwinter", aliases: ["Lord Felwinter", "Felwinter"],
+    role: "Señor de Hierro", games: ["destiny1", "destiny2"], faction: "Señores de Hierro",
+    lore: "Hechicero caminante del vacío y antiguo señor de la guerra que renunció a su poder para unirse a los Señores de Hierro. Cayó en la batalla del Sitio 6 frente a SIVA, que más tarde lo reanimó.",
+    wiki: "https://www.destinypedia.com/Felwinter",
+    image: "/media/site-art/personajes/felwinter.jpg",
+  },
+  {
+    id: "micah", name: "Micah-10", aliases: ["Micah-10"],
+    role: "Exploradora de los Seis Coyotes", games: ["destiny2"], faction: "Vanguardia",
+    lore: "Cazadora exo, nacida Micah Abram, que cuidó de las manadas de Espectros que buscaban a sus Guardianes en los inicios de la Era de la Ciudad. Formó parte de los Seis Coyotes y exploró el Cosmódromo; su holograma guía a los nuevos Guardianes.",
+    wiki: "https://www.destinypedia.com/Micah-10",
+    image: "/media/site-art/personajes/micah.jpg",
+  },
+  {
+    id: "sjur", name: "Sjur Eido", aliases: ["Sjur Eido"],
+    role: "Primera Ira de la Reina", games: ["destiny1", "destiny2"], faction: "Arrecife",
+    lore: "Paladín insomne, primera Ira de la Reina y amante de Mara Sov. Murió durante las Guerras del Arrecife y Petra Venj heredó su cargo. Su nombre sigue vivo en Eido, la hija adoptiva de Mithrax.",
+    wiki: "https://www.destinypedia.com/Sjur_Eido",
+    image: "/media/site-art/personajes/sjur.jpg",
+  },
+  {
+    id: "starhorse", name: "Starhorse", aliases: ["Starhorse"],
+    role: "Presentador de los Desafíos de la Eternidad", games: ["destiny2"], faction: "Los Nueve",
+    lore: "Misteriosa entidad vinculada a los Nueve que presenta el concurso cósmico de los Desafíos de la Eternidad, con Xûr como copresentador y traductor. Nadie sabe qué es en realidad.",
+    wiki: "https://www.destinypedia.com/Starhorse",
+    image: "/media/site-art/personajes/starhorse.jpg",
+  },
+  {
+    id: "orin", name: "Orin", aliases: ["Orin", "Orin the Lost"],
+    role: "Antigua Emisaria de los Nueve", games: ["destiny2"], faction: "Los Nueve",
+    lore: "Titán rompesoles, nacida Nasya Sarwar, que sirvió en la Guardia Peregrina y fue amiga de Mara Sov. Al buscar a los Nueve se convirtió en su Emisaria; reaparece perdida y transformada en Los Confines del Destino.",
+    wiki: "https://www.destinypedia.com/Orin",
+    image: "/media/site-art/personajes/orin.jpg",
+  },
+  {
+    id: "benedict", name: "Benedict 99-40", aliases: ["Benedict 99-40"],
+    role: "Emisario de Calus en la Torre", games: ["destiny2"], faction: "Leviatán",
+    lore: "Autómata del bazar de la Torre controlado a distancia por los leales del emperador Calus. Recompensaba a quienes superaban la incursión del Leviatán a cambio de las fichas del emperador.",
+    wiki: "https://www.destinypedia.com/Benedict_99-40",
+    image: "/media/site-art/personajes/benedict.jpg",
+  },
+  {
+    id: "quinn", name: "Quinn Laghari", aliases: ["Quinn Laghari"],
+    role: "Archivista de Neomuna", games: ["destiny2"], faction: "Neomuna",
+    lore: "Archivista humana que, como holograma, custodia el Salón de los Héroes de Neomuna y toda la historia que sobrevivió al Colapso. En patrulla sabotea la ciudad para volverla contra los Cabal y los Vex.",
+    wiki: "https://www.destinypedia.com/Quinn_Laghari",
+    image: "/media/site-art/personajes/quinn.jpg",
+  },
+  {
+    id: "ophiuchus", name: "Ofiuco", aliases: ["Ophiuchus"],
+    role: "Espectro de Ikora Rey", games: ["destiny2"], faction: "Vanguardia",
+    lore: "Espectro de Ikora Rey. Su relación fue tensa durante décadas y solo empezó a sanar cuando Ikora se reencontró con Osiris en Mercurio y cerró sus cuentas pendientes con él.",
+    wiki: "https://www.destinypedia.com/Ophiuchus",
+    image: "/media/site-art/personajes/ophiuchus.jpg",
+  },
+  {
+    id: "toland", name: "Toland el Destrozado", aliases: ["Toland, the Shattered", "Toland"],
+    role: "Erudito de la Colmena", games: ["destiny1", "destiny2"], faction: "Ascendente",
+    lore: "Hechicero caminante del vacío expulsado de la Ciudad por estudiar la Oscuridad y la magia de la Colmena. Formó parte del equipo que entró en el reino de Crota y quedó atrapado en el plano ascendente, desde donde sigue susurrando a Eris Morn.",
+    wiki: "https://www.destinypedia.com/Toland",
+    image: "/media/site-art/personajes/toland.jpg",
+  },
+  {
+    id: "nine", name: "Los Nueve", aliases: ["The Nine"],
+    role: "Entidades del Espacio Desconocido", games: ["destiny1", "destiny2"], faction: "Los Nueve",
+    lore: "Grupo de entidades enigmáticas ligadas al Sol y a los planetas del Sistema Solar. Gobiernan el Espacio Desconocido y hablan a través de su Emisario y de Xûr, su agente en la Torre.",
+    wiki: "https://www.destinypedia.com/The_Nine",
+    image: "/media/site-art/personajes/nine.jpg",
+  },
+  {
+    id: "kadi", image: "/media/site-art/personajes/kadi.jpg", name: "Kadi 55-30", aliases: ["Kadi 55-30"],
+    role: "Administradora de correos de la Torre", games: ["destiny1", "destiny2"], faction: "Última Ciudad",
+    lore: "Autómata encargada del correo de la Torre. Guarda los mensajes y recompensas de los Guardianes, y recoge los engramas y objetos que se pierden por el camino.",
+    wiki: "https://www.destinypedia.com/Kadi_55-30",
+  },
+  {
+    id: "shin", image: "/media/site-art/personajes/shin.jpg", name: "Shin Malphur", aliases: ["Shin Malphur"],
+    role: "El hombre de la pistola de oro", games: ["destiny1", "destiny2"], faction: "Pistoleros",
+    lore: "Cazador pistolero y discípulo de Jaren Ward. Heredó su revólver, La Última Palabra, y lo usó para vengar a su maestro matando al infame Dredgen Yor. Desde entonces caza a los Guardianes que abrazan la Oscuridad.",
+    wiki: "https://www.destinypedia.com/Shin_Malphur",
   },
 ];

@@ -6,6 +6,8 @@ interface InspectViewerProps {
   fallbackUrl?: string | null;
   title: string;
   tier: RarityTier;
+  /** Aviso visible (p. ej. cuando el modelo 3D real no se pudo cargar). */
+  note?: string;
 }
 
 const MAX_YAW = 55;
@@ -19,9 +21,9 @@ function clamp(value: number, min: number, max: number) {
  * Inspector "pseudo-3D" al estilo de la pantalla de inspección de Destiny 2.
  * Usa el render oficial del objeto (screenshot del manifiesto) y lo gira en
  * perspectiva con el ratón / el dedo, con reflejo, brillo y suelo holográfico.
- * El 3D real (geometría TGX de Bungie + three.js) está planificado en PLAN.md.
+ * Es el respaldo de GearModelViewer (3D real) cuando el objeto no tiene modelo o falla.
  */
-export default function InspectViewer({ imageUrl, fallbackUrl, title, tier }: InspectViewerProps) {
+export default function InspectViewer({ imageUrl, fallbackUrl, title, tier, note }: InspectViewerProps) {
   const [rotation, setRotation] = useState({ yaw: 0, pitch: 0 });
   const [dragging, setDragging] = useState(false);
   const [touched, setTouched] = useState(false);
@@ -79,6 +81,7 @@ export default function InspectViewer({ imageUrl, fallbackUrl, title, tier }: In
         />
         <span aria-hidden="true" className="inspect-viewer-sheen" />
       </div>
+      {note && <span className="inspect-viewer-note">{note}</span>}
       <span aria-hidden="true" className="inspect-viewer-hint">◂ ARRASTRA PARA GIRAR ▸ · DOBLE CLIC PARA CENTRAR</span>
     </div>
   );
