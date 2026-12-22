@@ -8,6 +8,7 @@ import type {
   LorePage,
   LoreReference,
 } from "../types/lore";
+import { stripStringVariables } from "./text";
 
 async function readJson<T>(response: Response): Promise<T> {
   const text = await response.text();
@@ -65,7 +66,7 @@ export async function getCatalog(
   game: "all" | "destiny1" | "destiny2",
   category: CatalogCategory,
   signal?: AbortSignal,
-  filters?: { releaseSlug?: string; rarity?: string; classType?: number | null; source?: string; itemType?: string },
+  filters?: { releaseSlug?: string; rarity?: string; classType?: number | null; source?: string; itemType?: string; ammo?: string },
 ): Promise<CatalogPage> {
   const params = new URLSearchParams({
     q: search,
@@ -78,8 +79,27 @@ export async function getCatalog(
   if (filters?.classType != null) params.set("classType", String(filters.classType));
   if (filters?.source) params.set("source", filters.source);
   if (filters?.itemType) params.set("type", filters.itemType);
+  if (filters?.ammo) params.set("ammo", filters.ammo);
   const response = await fetch(`/api/catalog?${params}`, { signal });
-  return readJson<CatalogPage>(response);
+  return cleanCatalogPage(await readJson<CatalogPage>(response));
+}
+
+/** Quita las variables de perfil («{var:…}») de los textos de Bungie. */
+function cleanCatalogPage(page: CatalogPage): CatalogPage {
+  return {
+    ...page,
+    items: page.items.map((entry) => ({
+      ...entry,
+      title: stripStringVariables(entry.title),
+      titleEn: stripStringVariables(entry.titleEn),
+      summaryEs: stripStringVariables(entry.summaryEs),
+      descriptionEn: stripStringVariables(entry.descriptionEn),
+      descriptionEs: stripStringVariables(entry.descriptionEs),
+      flavorTextEn: stripStringVariables(entry.flavorTextEn),
+      flavorTextEs: stripStringVariables(entry.flavorTextEs),
+      itemType: stripStringVariables(entry.itemType),
+    })),
+  };
 }
 
 export async function getLoreReferences(
@@ -103,7 +123,7 @@ export async function getLoreEntryById(id: string): Promise<LoreEntry> {
 export async function getCatalogEntryById(id: string): Promise<CatalogEntry> {
   const params = new URLSearchParams({ id, page: "1", category: "all", game: "all" });
   const response = await fetch(`/api/catalog?${params}`);
-  const body = await readJson<CatalogPage>(response);
+  const body = cleanCatalogPage(await readJson<CatalogPage>(response));
   const entry = body.items[0];
   if (!entry) throw new Error("No se encontró la ficha enlazada.");
   return entry;

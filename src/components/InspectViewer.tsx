@@ -82,7 +82,7 @@ export default function InspectViewer({ imageUrl, fallbackUrl, title, tier, note
         <span aria-hidden="true" className="inspect-viewer-sheen" />
       </div>
       {note && <span className="inspect-viewer-note">{note}</span>}
-      <span aria-hidden="true" className="inspect-viewer-hint">◂ ARRASTRA PARA GIRAR ▸ · DOBLE CLIC PARA CENTRAR</span>
+      <span aria-hidden="true" className="inspect-viewer-hint">ARRASTRA PARA GIRAR · DOBLE CLIC PARA CENTRAR</span>
     </div>
   );
 }

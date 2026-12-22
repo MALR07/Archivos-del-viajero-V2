@@ -32,6 +32,11 @@ export async function handler(event) {
   if (classType !== "all" && !/^[0-3]$/.test(classType)) {
     return jsonResponse(400, { error: "El filtro de clase no es válido." });
   }
+  // Munición de las armas: 1 principal, 2 especial, 3 pesada.
+  const ammo = query.ammo ?? "";
+  if (ammo && !/^[1-3]$/.test(ammo)) {
+    return jsonResponse(400, { error: "El filtro de munición no es válido." });
+  }
 
   const values = [];
   const where = [releaseSlug ? "EXISTS (SELECT 1 FROM release_catalog_entries rce WHERE rce.catalog_entry_id = c.id AND rce.release_slug = $1)" : "TRUE"];
@@ -58,6 +63,11 @@ export async function handler(event) {
   if (classType !== "all") {
     values.push(Number(classType));
     where.push(`c.class_type = $${values.length}`);
+  }
+  if (ammo) {
+    values.push(ammo);
+    // Vía to_jsonb para no romper si la base aún no tiene la columna (Neon sin actualizar).
+    where.push(`to_jsonb(c) ->> 'ammo_type' = $${values.length}`);
   }
   if (source) {
     values.push(`%${source.replace(/[%\\]/g, "")}%`);
@@ -136,6 +146,7 @@ export async function handler(event) {
               entries.source_url AS "sourceUrl",
               -- Vía to_jsonb para no romper si la base aún no tiene la columna (Neon sin actualizar).
               to_jsonb(entries) ->> 'watermark_url' AS "watermarkUrl",
+              (to_jsonb(entries) ->> 'ammo_type')::int AS "ammoType",
               ${source ? `entries.source_text AS "sourceText"` : `NULL AS "sourceText"`}
        FROM (${catalogEntriesSql}) entries
        WHERE entries.duplicate_rank = 1

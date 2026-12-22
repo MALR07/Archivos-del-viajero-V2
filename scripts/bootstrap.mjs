@@ -5,13 +5,15 @@ import { pool } from "../netlify/functions/lib/db.mjs";
 const SYNC_VERSION = "v9";
 const D1_SYNC_VERSION = "v11";
 // v16: el catálogo guarda la fuente oficial de cada arma/armadura (source_text).
-const CATALOG_SYNC_VERSION = "v17";
+// v18: rarezas de D2 corregidas (los verdes son «Poco común», no «Común»).
+const CATALOG_SYNC_VERSION = "v19";
 // v2: también mazmorras y asaltos. v3: nombres oficiales en español. v4: asaltos de Destiny 1.
 const RAID_IMAGES_SYNC_VERSION = "v4";
 const LORE_GROUPS_SYNC_VERSION = "v23";
 const RELEASE_ITEMS_SYNC_VERSION = "v3";
 // v2: se repite porque la v1 podía darse por hecha sin haber guardado ningún modelo.
-const GEAR_ASSETS_SYNC_VERSION = "v2";
+// v3: también guarda el archivo de tintes (colores) de cada objeto.
+const GEAR_ASSETS_SYNC_VERSION = "v3";
 // Va ligada a la versión de release-items: si esa tabla se reescribe, se vuelve a corregir encima.
 // v2: antes leía mal el id del catálogo («d2:item:<hash>») y no corregía ningún objeto.
 const ITEM_SEASONS_SYNC_VERSION = `v2-${RELEASE_ITEMS_SYNC_VERSION}`;

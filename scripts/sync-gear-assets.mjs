@@ -44,6 +44,8 @@ function compactAsset(raw) {
     female: cleanIndexSet(content.female_index_set),
     dye: cleanIndexSet(content.dye_index_set),
     regions,
+    // .js con los tintes (colores) por defecto: el visor los lee de bungie.net.
+    gear: cleanList(raw.gear),
   };
 }
 

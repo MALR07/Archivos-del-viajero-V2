@@ -16,13 +16,28 @@ interface EquipmentTileProps {
   onSelect: (entry: CatalogEntry) => void;
 }
 
-/** La ficha sale a la derecha de la casilla, como en el juego; si no cabe, a la izquierda. */
+const TOOLTIP_MARGIN = 12;
+
+/**
+ * La ficha sale a la derecha de la casilla, como en el juego; si no cabe, a la izquierda
+ * (o donde haya más sitio). En vertical va centrada en la casilla, pero se desplaza lo
+ * justo para no salirse por arriba ni por abajo de la pantalla.
+ */
 function placeTooltip(event: { currentTarget: HTMLAnchorElement }) {
   const tile = event.currentTarget;
   const tooltip = tile.querySelector<HTMLElement>(".equipment-tooltip");
   const width = tooltip?.offsetWidth ?? 460;
+  const height = tooltip?.offsetHeight ?? 0;
   const rect = tile.getBoundingClientRect();
-  tile.dataset.tooltipSide = rect.right + width + 16 > window.innerWidth ? "left" : "right";
+  const roomRight = window.innerWidth - rect.right - TOOLTIP_MARGIN;
+  const roomLeft = rect.left - TOOLTIP_MARGIN;
+  tile.dataset.tooltipSide = width + TOOLTIP_MARGIN <= roomRight || roomRight >= roomLeft ? "right" : "left";
+
+  const viewport = window.innerHeight;
+  const centeredTop = rect.top + rect.height / 2 - height / 2;
+  const maxTop = Math.max(TOOLTIP_MARGIN, viewport - height - TOOLTIP_MARGIN);
+  const top = Math.min(Math.max(centeredTop, TOOLTIP_MARGIN), maxTop);
+  tile.style.setProperty("--tooltip-shift", `${Math.round(top - centeredTop)}px`);
 }
 
 export default function EquipmentTile({ entry, onSelect }: EquipmentTileProps) {

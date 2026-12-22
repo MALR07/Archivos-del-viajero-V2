@@ -122,6 +122,8 @@ ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS icon_url VARCHAR(500);
 ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS source_text TEXT;
 -- Marca de agua de temporada de Destiny 2 (el iconito de la esquina del icono). Lo rellena sync-item-seasons.mjs.
 ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS watermark_url VARCHAR(500);
+-- Munición de las armas: 1 principal, 2 especial, 3 pesada.
+ALTER TABLE game_catalog_entries ADD COLUMN IF NOT EXISTS ammo_type SMALLINT;
 
 CREATE INDEX IF NOT EXISTS game_catalog_category_title_idx
     ON game_catalog_entries (category, title_es, title_en);

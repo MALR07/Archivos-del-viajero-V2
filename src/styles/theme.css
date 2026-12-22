@@ -685,11 +685,8 @@ html[data-era="d1"] .hero-cta:hover { box-shadow: 0 0 20px var(--ui-glow); }
   html[data-era] .equipment-tile-name, html[data-era] .equipment-tile-meta {
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0);
   }
-  /* D2: sin borde; marca cuadrada de elemento/energía arriba a la izquierda. */
-  html[data-era="d2"] .equipment-tile .equipment-tile-icon::before {
-    content: ""; position: absolute; top: 4px; left: 4px; z-index: 1; width: 14%; aspect-ratio: 1;
-    border: 1px solid rgba(255, 255, 255, 0.85); background: rgba(0, 0, 0, 0.35);
-  }
+  /* D2: sin borde. Arriba a la izquierda solo va la marca de temporada (PNG oficial), fundida con
+     el icono como en el juego: el cuadrado decorativo que había se le superponía. */
   html[data-era="d2"] .equipment-tile:hover { outline: 2px solid #fff; outline-offset: 3px; }
   /* D1: borde de 2px (dorado #f9e052 en las exóticas, como las casillas equipadas; blanco al 50 % el resto). */
   html[data-era="d1"] .equipment-tile { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.5); }
@@ -709,7 +706,8 @@ html[data-era] .equipment-grid {
    D1 (2.3): 504px, cuerpo #26323e, entra con 8px de desplazamiento en 120ms. */
 .equipment-tooltip {
   position: absolute; top: 50%; left: calc(100% + 12px); z-index: 25; width: var(--d-tooltip-w);
-  display: grid; opacity: 0; visibility: hidden; translate: 0 -50%;
+  display: grid; opacity: 0; visibility: hidden; translate: 0 calc(-50% + var(--tooltip-shift, 0px));
+  max-width: calc(100vw - 24px); max-height: calc(100vh - 24px); overflow: hidden;
   border: 0; background: color-mix(in srgb, var(--ui-panel-solid) 96%, transparent);
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); pointer-events: none; text-align: left;
   transition: opacity .1s linear, translate .12s ease-out, visibility .1s;
@@ -724,6 +722,7 @@ html[data-era] .equipment-grid {
 .equipment-tooltip-head strong {
   grid-column: 1 / -1; font-family: var(--ui-font-display); font-size: clamp(18px, 1.77vw, 34px);
   font-weight: 700; letter-spacing: .01em; line-height: 1.02; text-transform: uppercase;
+  overflow-wrap: anywhere;
 }
 .equipment-tooltip-type { font-size: clamp(13px, 1.04vw, 20px); opacity: .75; }
 .equipment-tooltip-rarity { font-size: clamp(13px, 1.04vw, 20px); opacity: .45; text-align: right; }
@@ -738,7 +737,7 @@ html[data-era] .equipment-grid {
   padding: 8px clamp(12px, 1vw, 18px); border-top: 1px solid rgba(255, 255, 255, 0.12);
   color: rgba(255, 255, 255, 0.85); font-size: clamp(12px, 1.04vw, 20px); text-align: right;
 }
-html[data-era="d1"] .equipment-tooltip { translate: -8px -50%; }
+html[data-era="d1"] .equipment-tooltip { translate: -8px calc(-50% + var(--tooltip-shift, 0px)); }
 html[data-era="d1"] .equipment-tooltip-head strong { font-size: clamp(18px, 1.77vw, 34px); }
 html[data-era="d1"] .equipment-tooltip-type { font-size: clamp(13px, 1.25vw, 24px); }
 html[data-era="d1"] .equipment-tooltip-rarity { font-size: clamp(12px, 1.15vw, 22px); }
@@ -749,7 +748,7 @@ html[data-era="d2"] .equipment-tile.tier-uncommon .equipment-tooltip-head { back
 @media (hover: hover) and (min-width: 900px) {
   .equipment-tile:hover, .equipment-tile:focus-visible { z-index: 20; }
   .equipment-tile:hover .equipment-tooltip, .equipment-tile:focus-visible .equipment-tooltip {
-    opacity: 1; visibility: visible; translate: 0 -50%;
+    opacity: 1; visibility: visible; translate: 0 calc(-50% + var(--tooltip-shift, 0px));
   }
 }
 
@@ -851,9 +850,11 @@ html[data-era="d2"] .equipment-tile.tier-uncommon .equipment-tooltip-head { back
   filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.6));
 }
 /* Aviso del inspector 2D cuando el objeto no tiene modelo 3D. */
+/* Etiqueta pequeña en la esquina cuando el objeto no tiene modelo 3D (solo imagen). */
 .inspect-viewer-note {
-  position: absolute; top: 12px; left: 12px; right: 12px; z-index: 2; text-align: center; pointer-events: none;
-  color: rgba(255, 255, 255, 0.6); font-family: var(--condensed); font-size: var(--fs-min); letter-spacing: .18em;
+  position: absolute; top: 10px; left: 10px; z-index: 2; pointer-events: none;
+  padding: 3px 8px; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.45);
+  color: rgba(255, 255, 255, 0.6); font-family: var(--condensed); font-size: var(--fs-min); letter-spacing: .06em;
 }
 .gear-model-status {
   position: absolute; z-index: 2; color: rgba(255, 255, 255, 0.7);
@@ -1100,6 +1101,8 @@ html[data-era="d2"] .stellar-canvas-destiny2 .stellar-node-label {
   filter: drop-shadow(0 0 14px rgba(255, 255, 255, 0.12));
   transition: transform .3s var(--ui-ease), filter .3s var(--ui-ease);
 }
+/* El SVG dibuja su mira en todo el lienzo: se reduce un poco para igualar el peso de los PNG. */
+.landing-icon-svg { padding: 9px; box-sizing: border-box; overflow: visible; }
 .landing-universe:hover .landing-icon, .landing-destination:hover .landing-icon {
   transform: scale(1.06); filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.28));
 }
@@ -1217,6 +1220,14 @@ html[data-era="d2"] .character-stage { background: linear-gradient(90deg, #4a464
   border: 2px solid #fff; background: rgba(255, 255, 255, 0.2);
 }
 .character-emblem img { position: absolute; inset: 24%; width: 52%; height: 52%; object-fit: contain; }
+/* Icono del juego (estandarte del mapa o rombo de vendedor): ya trae su marco. */
+.character-emblem-game::before { content: none; }
+.character-emblem-game img { inset: 4%; width: 92%; height: 92%; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.5)); }
+/* Insignia del aliado en la esquina de su miniatura. */
+.character-roster-item .character-roster-badge {
+  position: absolute; right: 3px; bottom: 3px; width: 34%; height: auto; aspect-ratio: 1;
+  object-fit: contain; filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8)); pointer-events: none;
+}
 .character-name {
   margin: 0; color: #fff; font-family: var(--ui-font); font-weight: 400; text-transform: uppercase;
   font-size: clamp(30px, 4.17vw, 80px); line-height: 1; letter-spacing: .01em;
@@ -1453,7 +1464,21 @@ button.raid-legend-node:focus-visible { outline: 1px solid var(--ui-hover-ring);
   display: grid; gap: 12px; margin-top: 22px; padding-top: 16px;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
 }
-.related-links-loading { margin: 0; color: rgba(255, 255, 255, 0.5); font-size: var(--fs-min); }
+/* Mini pantalla de carga: reserva el hueco de una fila de conexiones para que nada salte. */
+.related-links-loading {
+  display: flex; align-items: center; gap: 12px; min-height: 96px; margin: 0; padding: 0 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.14); background: rgba(255, 255, 255, 0.03);
+  color: rgba(255, 255, 255, 0.55); font-size: var(--fs-min); letter-spacing: .08em; text-transform: uppercase;
+}
+.related-links-loading .ghost-loader { flex: none; }
+/* Iconos oficiales de actividad (glifos blancos de la API de Bungie). */
+.activity-tab-icon { width: 18px; height: 18px; margin-right: 8px; vertical-align: -4px; object-fit: contain; opacity: .85; }
+.raid-legend-badge {
+  position: absolute; right: 2%; bottom: 2%; z-index: 2; width: 30%; height: 30%; padding: 5%;
+  border-radius: 50%; background: rgba(8, 10, 14, 0.85); box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+.raid-legend-disc img.raid-legend-badge { width: 30%; height: 30%; object-fit: contain; filter: none; border-radius: 50%; }
+.raid-legend-disc img.raid-legend-glyph-img { width: 46%; height: 46%; border-radius: 0; object-fit: contain; opacity: .8; }
 .related-links-group { display: grid; gap: 6px; }
 .related-links-group h4 {
   margin: 0; color: rgba(255, 255, 255, 0.55); font-family: var(--ui-font-display); font-size: var(--fs-min);
@@ -1581,6 +1606,27 @@ button.activity-loot-card:hover, button.activity-loot-card:focus-visible { backg
 .enemy-card-art { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; background: #050608; }
 .enemy-card-art img { width: 100%; height: 100%; object-fit: cover; object-position: center top; transition: transform .3s; }
 .enemy-card:hover .enemy-card-art img { transform: scale(1.04); }
+/* Icono oficial de la especie (DestinyEnemyRaceDefinition de Destiny 1). */
+.enemy-race-icon {
+  display: inline-block; width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px;
+  object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6));
+}
+.enemies-races button.filter-active .enemy-race-icon { filter: brightness(0); }
+.enemy-panel-race .enemy-race-icon { width: 22px; height: 22px; vertical-align: -6px; }
+.enemy-card-art .enemy-card-badge {
+  position: absolute; left: 6px; top: 6px; width: 30px; height: 30px; padding: 3px; box-sizing: border-box;
+  object-fit: contain; background: rgba(0, 0, 0, 0.55); border-left: 2px solid var(--race);
+  pointer-events: none; transition: none;
+}
+.enemy-card:hover .enemy-card-art .enemy-card-badge { transform: none; }
+/* SVG de destiny-icons (CC0): vienen en negro; se pintan de blanco. */
+.enemy-icon-svg { filter: invert(1) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+.enemies-races button.filter-active .enemy-race-icon.enemy-icon-svg { filter: none; }
+/* El filtro invierte también el fondo: blanco al 55 % aquí = negro al 55 % en pantalla. */
+.enemy-card-art .enemy-card-badge.enemy-icon-svg {
+  filter: invert(1); width: 30px; height: 30px; background: rgba(255, 255, 255, 0.55); border-left: 0;
+}
+.enemy-panel-faction { display: flex; align-items: center; gap: 2px; }
 .enemy-card-copy { display: grid; align-content: start; gap: 3px; padding: 9px 10px 11px; }
 .enemy-card-copy strong { font-size: 14px; line-height: 1.2; }
 .enemy-card-meta { color: var(--race); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
@@ -1596,6 +1642,26 @@ button.activity-loot-card:hover, button.activity-loot-card:focus-visible { backg
 .enemy-panel-media img { width: 100%; height: 100%; max-height: 82vh; object-fit: contain; }
 /* Miniatura y original en alta resolución en la misma celda; el original aparece con un fundido. */
 .enemy-panel-media > img { grid-area: 1 / 1; }
+/* Sin estirar de más (borroso): como mucho 1,35× su tamaño real (--nat-w/--nat-h los pone
+   EnemyPortrait al cargar). El hueco que sobra lo llena la misma imagen difuminada. */
+.enemy-panel-media { position: relative; overflow: hidden; isolation: isolate; align-items: start; }
+.enemy-panel-media::before {
+  content: ""; position: absolute; inset: -30px; z-index: -1; pointer-events: none;
+  background: var(--enemy-art, none) center / cover no-repeat;
+  filter: blur(30px) brightness(.55) saturate(1.1); opacity: .6;
+}
+.enemy-panel-media > img {
+  max-width: min(100%, var(--nat-w, 100%));
+  max-height: min(82vh, var(--nat-h, 82vh));
+  image-rendering: auto;
+}
+@media (max-width: 760px) {
+  .enemy-panel-media > img { max-height: min(50vh, var(--nat-h, 50vh)); }
+}
+/* Aliados: retrato pequeño para su hueco, entero y sin estirar (el fondo difuminado ya está). */
+.character-portrait img.character-portrait-lowres {
+  inset: 0; margin: auto; object-fit: contain; object-position: 50% 50%;
+}
 .enemy-portrait-full { opacity: 0; transition: opacity .35s var(--ui-ease); }
 .enemy-portrait-full-ready { opacity: 1; }
 .enemy-portrait-under { visibility: hidden; }
@@ -1731,6 +1797,13 @@ button.stellar-zone-map-button:hover, button.stellar-zone-map-button:focus-visib
   transition: background .15s, border-color .15s;
 }
 .collections-tab svg { width: 58%; height: 58%; }
+/* Iconos oficiales de Colecciones (PNG blancos de bungie.net). */
+.collections-icon { display: block; width: 66%; height: 66%; object-fit: contain; pointer-events: none; }
+.collections-head-icon .collections-icon { width: 100%; height: 100%; }
+/* Los dorados/a color se pasan a blanco para casar con los demás. */
+.collections-icon-tinted { filter: grayscale(1) brightness(1.9) contrast(1.2); }
+/* Pestaña activa (fondo blanco): icono en negro, como en el juego. */
+.collections-tab-active .collections-icon { filter: brightness(0); }
 .collections-tab:hover, .collections-tab:focus-visible { border-color: #fff; background: rgba(255, 255, 255, 0.2); }
 .collections-tab-active, .collections-tab-active:hover { background: rgba(255, 255, 255, 0.9); color: #1c1e21; }
 .collections-tab-group { margin-left: 14px; }
@@ -1752,6 +1825,9 @@ button.stellar-zone-map-button:hover, button.stellar-zone-map-button:focus-visib
 .collections-row-tier-peculiar { box-shadow: inset 4px 0 0 var(--tier-rare); }
 .collections-row-tier-poco-comun { box-shadow: inset 4px 0 0 var(--tier-uncommon); }
 .collections-row-tier-comun { box-shadow: inset 4px 0 0 var(--tier-common); }
+/* Munición (Armas): icono oficial de Colecciones delante del nombre. */
+.collections-row-ammo { display: flex; align-items: center; gap: 10px; }
+.collections-ammo-icon { width: 1.6em; height: 1.6em; flex: 0 0 auto; object-fit: contain; }
 /* Rejilla en filas de 330×100px: icono de 100px y nombre a la derecha. */
 html[data-era] .collections-grid {
   grid-template-columns: repeat(auto-fill, minmax(clamp(220px, 17.2vw, 330px), 1fr));

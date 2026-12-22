@@ -108,4 +108,4 @@ Las variables están en `theme.css` (`--ui-*`). Fuente: Inter / Inter Tight, lo 
 - **Iconos:** los SVG propios de Director, incursión y Grimorio están en `GameIcons.tsx`.
 - **Leer en voz alta:** `ReadAloud.tsx` usa la síntesis de voz del navegador (es-ES; en Edge suenan mejor las voces «Natural»). Está en `LoreReader`, `BookContext` y `Personajes`.
 - **Modelos 3D:** la API no los da como malla lista. La vía oficial es la geometría TGX (`DestinyGearAssetsDefinition`) con three.js, que es un proyecto aparte. No usar modelos extraídos por terceros.
-- **Re-sincronizar el catálogo:** sube `CATALOG_SYNC_VERSION` en `scripts/bootstrap.mjs`. Va por la `v17`.
+- **Re-sincronizar el catálogo:** sube `CATALOG_SYNC_VERSION` en `scripts/bootstrap.mjs`. Va por la `v19` (añade `ammo_type`: 1 principal, 2 especial, 3 pesada).

@@ -78,6 +78,8 @@ export interface CatalogEntry {
   sourceText?: string | null;
   /** Marca de agua de temporada de Destiny 2 (el iconito que el juego pinta en la esquina del icono). */
   watermarkUrl?: string | null;
+  /** Munición de las armas: 1 principal, 2 especial, 3 pesada. */
+  ammoType?: 1 | 2 | 3 | null;
 }
 
 export interface CatalogPage {

@@ -31,6 +31,15 @@ export interface GearMesh {
   plateKey: string | null;
   /** gear_dye_change_color_index de sus piezas; null = calcomanía (no se tiñe). */
   dyeIndex: number | null;
+  /**
+   * gear = pieza teñida, decal = calcomanía, effect = luz (se suma, no tapa), glass = cristal de mira,
+   * aura = humo o energía animada (en el juego se mueve; aquí, un halo tenue del color del arma).
+   */
+  kind: PartKind;
+  /** Textura fija del efecto («vfx_…»), si la tiene. */
+  effectTexture: string | null;
+  /** Pieza con recorte por transparencia (bandera 0x8): agujeros, rejillas, bordes finos. */
+  alphaTest: boolean;
 }
 
 interface PlateLayer {
@@ -41,14 +50,54 @@ interface PlateLayer {
 
 export interface DiffusePlate extends PlateLayer {
   key: string;
-  /** Máscara «gearstack»: el canal rojo separa el color principal del secundario. */
+  /**
+   * Máscara «gearstack» (media resolución): R = color principal (1) o secundario (0),
+   * G = brillo (lisura), B ≈ constante, A = cavidades y desgaste.
+   */
   gearstack: PlateLayer | null;
+  /** Mapa de normales (relieve fino), también a media resolución. */
+  normal: PlateLayer | null;
 }
 
-/** Colores de un tinte (lineales, 0–1). */
+/** Una capa de plancha ya decodificada, lista para subirla a WebGL sin mezclar el alfa. */
+export interface ComposedLayer {
+  width: number;
+  height: number;
+  /** Color de relleno RGBA (0–255) donde no hay ninguna textura colocada. */
+  fill: [number, number, number, number];
+  parts: { bitmap: ImageBitmap; x: number; y: number }[];
+}
+
+type Vec3 = [number, number, number];
+type Vec4 = [number, number, number, number];
+
+/**
+ * Una cara del tinte. Los «remap» son [base, pendiente, mín, máx]:
+ * valor = mix(mín, máx, saturate(base + pendiente · canal)).
+ * `params`: x = cuánto detalle de color, y = cuánto detalle de relieve, z = metal.
+ */
+export interface DyeSide {
+  albedo: Vec3;
+  worn: Vec3;
+  params: Vec4;
+  wornParams: Vec4;
+  roughness: Vec4;
+  wornRoughness: Vec4;
+  wear: Vec4;
+  /** RGB del brillo propio y, en w, su intensidad. */
+  emissive: Vec4;
+}
+
+/** Un tinte de Bungie (colores lineales, 0–1). */
 export interface GearDye {
-  primary: [number, number, number];
-  secondary: [number, number, number];
+  primary: Vec3;
+  secondary: Vec3;
+  sides: [DyeSide, DyeSide];
+  /** Escala (xy) y desplazamiento (zw) de las texturas de detalle sobre la UV. */
+  detailTransform: Vec4;
+  detailNormalTransform: Vec4;
+  detailDiffuse: string | null;
+  detailNormal: string | null;
 }
 
 export interface GearModel {
@@ -83,6 +132,32 @@ function tint(value: unknown): [number, number, number] | null {
   return rgb.every((channel) => Number.isFinite(channel)) ? [rgb[0], rgb[1], rgb[2]] : null;
 }
 
+function vec4(value: unknown, fallback: Vec4): Vec4 {
+  if (!Array.isArray(value) || value.length < 4) return fallback;
+  const numbers = value.slice(0, 4).map(Number);
+  return numbers.every((channel) => Number.isFinite(channel)) ? [numbers[0], numbers[1], numbers[2], numbers[3]] : fallback;
+}
+
+/** Parámetros de una cara (principal o secundaria) del tinte. */
+function dyeSide(properties: Json, prefix: "primary" | "secondary", albedo: Vec3): DyeSide {
+  const shared = (name: string) => properties[`${prefix}_${name}`] ?? properties[name];
+  return {
+    albedo,
+    worn: tint(shared("worn_albedo_tint")) ?? [0.1, 0.1, 0.1],
+    params: vec4(properties[`${prefix}_material_params`], [0, 0, 0, 0]),
+    wornParams: vec4(shared("worn_material_parameters"), [1, 1, 1, 1]),
+    roughness: vec4(properties[`${prefix}_roughness_remap`], [0, 1, 0, 1]),
+    wornRoughness: vec4(shared("worn_roughness_remap"), [0, 1, 0, 1]),
+    wear: vec4(shared("wear_remap"), [0, 1, 0, 1]),
+    emissive: vec4(properties[`${prefix}_emissive_tint_color_and_intensity_bias`], [0, 0, 0, 0]),
+  };
+}
+
+function textureName(textures: Json | undefined, key: string): string | null {
+  const name = (textures?.[key] as Json | undefined)?.name;
+  return typeof name === "string" && name ? name : null;
+}
+
 /**
  * Tintes por ranura (slot_type_index) a partir del .js de Bungie. Los «locked_dyes»
  * (los fijos de los exóticos) mandan sobre los «default_dyes».
@@ -97,10 +172,41 @@ export function parseGearDyes(json: unknown): Map<number, GearDye> {
       const properties = (dye.material_properties ?? {}) as Json;
       const primary = tint(properties.primary_albedo_tint);
       const secondary = tint(properties.secondary_albedo_tint) ?? primary;
-      if (Number.isInteger(slot) && primary && secondary) dyes.set(slot, { primary, secondary });
+      if (!Number.isInteger(slot) || !primary || !secondary) continue;
+      const textures = dye.textures as Json | undefined;
+      dyes.set(slot, {
+        primary,
+        secondary,
+        sides: [dyeSide(properties, "primary", primary), dyeSide(properties, "secondary", secondary)],
+        detailTransform: vec4(properties.detail_diffuse_transform, [1, 1, 0, 0]),
+        detailNormalTransform: vec4(properties.detail_normal_transform, [1, 1, 0, 0]),
+        detailDiffuse: textureName(textures, "diffuse"),
+        detailNormal: textureName(textures, "normal"),
+      });
     }
   }
   return dyes;
+}
+
+/**
+ * Decodifica las texturas de detalle de los tintes (grano de metal, goma, desgaste…),
+ * que vienen sueltas en los contenedores de `dye_index_set`.
+ */
+export async function decodeDetailTextures(names: string[], textures: Map<string, Uint8Array>[]) {
+  const result = new Map<string, ImageBitmap>();
+  for (const name of new Set(names)) {
+    const data = textures.map((files) => files.get(name)).find(Boolean);
+    if (!data) continue;
+    try {
+      result.set(name, await createImageBitmap(new Blob([data.slice()], { type: imageType(data) }), {
+        premultiplyAlpha: "none",
+        colorSpaceConversion: "none",
+      }));
+    } catch {
+      // Ilegible: ese tinte se queda sin detalle.
+    }
+  }
+  return result;
 }
 
 export async function fetchGearDyes(files: string[] | undefined, signal: AbortSignal): Promise<Map<number, GearDye>> {
@@ -154,9 +260,10 @@ export function selectAssetFiles(asset: GearAsset) {
     const chosen = [...indices].filter((index) => index >= 0 && index < list.length).map((index) => list[index]);
     return chosen.length > 0 ? chosen : list;
   };
+  // Sin tope: antes se cortaba en 24 texturas y a los objetos con más les faltaban trozos.
   return {
-    geometry: [...new Set(pick(asset.geometry, geometry))].slice(0, 12),
-    textures: [...new Set(pick(asset.textures, textures))].slice(0, 24),
+    geometry: [...new Set(pick(asset.geometry, geometry))],
+    textures: [...new Set(pick(asset.textures, textures))],
   };
 }
 
@@ -287,19 +394,115 @@ function isDecal(part: Json) {
   return (Number(part.flags) & 0x20) !== 0 || statics.some((name) => name.includes("decal"));
 }
 
-/** Triángulos agrupados por tinte: clave = gear_dye_change_color_index, o -1 si es calcomanía. */
-function buildIndices(source: Uint16Array | Uint32Array, parts: Json[], vertexCount: number) {
-  const groups = new Map<number, number[]>();
-  const seen = new Set<number>();
-  for (const part of parts) {
+/**
+ * Piezas especiales según sus texturas fijas (shader.static_textures):
+ * - glass: cristal de miras y lentes (cubemaps de reflejo). Vidrio oscuro que refleja.
+ * - skip: humo, nubes, chispas y ondas animadas. En el juego son sutiles y se mueven; pintadas
+ *   fijas salen como esferas o burbujas opacas (Brote Perfeccionado, Dulce Negocio), así que no se dibujan.
+ * - effect: brillos, pinlights, retículas, hologramas: luz que se suma, con su textura si la hay.
+ * undefined = pieza normal.
+ */
+const GLASS_TEXTURE = /cubemap|clear_coat|lens|glass/i;
+const ANIMATED_FX = /smoke|wisp|cloud|noise|warp|spark|dust|ripple|gradient|flow|distort|refract/i;
+const LIGHT_FX = /pinlight|reticle|illum|glow|flare|holo|light|emissive|energy|beam|flame|fire/i;
+
+/** Humo, nebulosas y nubes: volúmenes animados que, quietos y a plena luz, tapan el arma. */
+const VOLUME_FX = /smoke|nebula|cloud|wisp/i;
+
+function specialPart(part: Json): { kind: "glass" | "aura" | "effect"; texture: string | null } | undefined {
+  const statics = asArray((part.shader as Json | undefined)?.static_textures).map(String);
+  if (statics.length === 0) return undefined;
+  if (statics.some((name) => GLASS_TEXTURE.test(name))) return { kind: "glass", texture: null };
+  const vfx = statics.filter((name) => /vfx|plate|reticle|illum/i.test(name));
+  if (vfx.length === 0) return undefined;
+  // Con humo o nebulosa es un aura aunque lleve también una textura de brillo (Bobina de Wardcliff).
+  const volume = statics.find((name) => VOLUME_FX.test(name));
+  if (volume) return { kind: "aura", texture: volume };
+  const light = statics.find((name) => LIGHT_FX.test(name) && !ANIMATED_FX.test(name));
+  if (light) return { kind: "effect", texture: light };
+  if (statics.every((name) => ANIMATED_FX.test(name) || !/vfx|plate/i.test(name))) {
+    return { kind: "aura", texture: statics.find((name) => ANIMATED_FX.test(name) && !/gradient/i.test(name)) ?? null };
+  }
+  return { kind: "effect", texture: vfx.find((name) => !/gradient/i.test(name)) ?? null };
+}
+
+/** Pieza con difusa y máscara propias (texturas fijas «…_dif» + «…_mrc»): no usa las planchas del objeto. */
+function ownMaterialPart(part: Json): boolean {
+  const statics = asArray((part.shader as Json | undefined)?.static_textures).map(String);
+  return statics.some((name) => /_dif(fuse)?$/i.test(name)) && statics.some((name) => /_mrc$/i.test(name));
+}
+
+export type PartKind = "gear" | "decal" | "effect" | "glass" | "aura";
+
+interface PartGroup {
+  kind: PartKind;
+  dyeIndex: number | null;
+  effectTexture: string | null;
+  alphaTest: boolean;
+  triangles: number[];
+}
+
+/**
+ * Fases de render del motor (stage_part_offsets reparte las piezas entre 24 fases). Comprobado
+ * con las piezas: 0 = metal opaco (gbuffer), 1-2 = calcomanías, 6 = calcomanías que suman luz,
+ * 7 = transparentes (cristal, pinlights, efectos), 16 = retícula. El resto (3 sombras,
+ * 8 distorsión, 9, 12 profundidad, 23…) son copias para otras pasadas o efectos de pantalla.
+ */
+const DRAWN_STAGES = new Set([0, 1, 2, 6, 7, 16]);
+
+function stageFinder(offsets: unknown) {
+  const list = asNumbers(offsets, []);
+  if (list.length < 2) return () => -1;
+  return (partIndex: number) => {
+    for (let stage = 0; stage < list.length - 1; stage += 1) {
+      if (partIndex >= list[stage] && partIndex < list[stage + 1]) return stage;
+    }
+    return -1;
+  };
+}
+
+/** Triángulos agrupados por tipo de pieza, tinte (gear_dye_change_color_index) y textura de efecto. */
+function buildIndices(source: Uint16Array | Uint32Array, parts: Json[], vertexCount: number, allEffects: boolean, stageOffsets: unknown) {
+  const groups = new Map<string, PartGroup>();
+  const stageOf = stageFinder(stageOffsets);
+  // Las piezas se solapan (la misma tira puede aparecer dentro de otra más larga que empieza
+  // en el mismo índice). Se recuerda qué posiciones ya se han convertido en triángulos.
+  const covered = new Set<number>();
+  for (const [partIndex, part] of parts.entries()) {
     const start = Number(part.start_index ?? 0);
     const count = Number(part.index_count ?? 0);
-    if (seen.has(start) || !isMainLod(part)) continue;
-    seen.add(start);
+    if (!isMainLod(part) || count <= 0) continue;
     const changeIndex = Number(part.gear_dye_change_color_index);
-    const key = isDecal(part) || !Number.isInteger(changeIndex) || changeIndex < 0 ? -1 : changeIndex;
-    const triangles = groups.get(key) ?? [];
-    groups.set(key, triangles);
+    const dyeIndex = Number.isInteger(changeIndex) && changeIndex >= 0 ? changeIndex : null;
+    const stage = stageOf(partIndex);
+    let kind: PartKind;
+    let texture: string | null = null;
+    if (stage >= 0) {
+      if (!DRAWN_STAGES.has(stage)) continue;
+      if (stage === 1 || stage === 2) {
+        kind = "decal";
+      } else if (stage === 0) {
+        kind = allEffects ? "effect" : isDecal(part) || dyeIndex === null ? "decal" : "gear";
+      } else {
+        // Transparentes, retícula y calcomanías de luz: según sus texturas fijas.
+        const special = specialPart(part);
+        // Sin textura y con planchas: capa de barniz sobre una pieza ya dibujada (se omite).
+        if (!special && !allEffects) continue;
+        kind = special?.kind ?? "effect";
+        texture = special?.texture ?? null;
+      }
+    } else {
+      // Sin fases en los metadatos: la bandera 0x10 (brillo/pinlight en Spasm) marca efectos.
+      const special = (Number(part.flags) & 0x10) !== 0 ? specialPart(part) : undefined;
+      kind = special?.kind ?? (allEffects ? "effect" : isDecal(part) || dyeIndex === null ? "decal" : "gear");
+      texture = kind === "effect" || kind === "aura" ? special?.texture ?? null : null;
+    }
+    // Recorte por transparencia solo en las piezas que lo piden (bandera 0x8, como en Spasm).
+    const alphaTest = (Number(part.flags) & 0x8) !== 0;
+    const key = `${kind}:${kind === "decal" ? "" : dyeIndex}:${texture ?? ""}:${alphaTest ? 1 : 0}`;
+    const group = groups.get(key) ?? { kind, dyeIndex: kind === "decal" ? null : dyeIndex, effectTexture: texture, alphaTest, triangles: [] };
+    groups.set(key, group);
+    const triangles = group.triangles;
     const end = Math.min(source.length, start + count);
     const push = (a: number, b: number, c: number) => {
       if (a === b || b === c || a === c) return;
@@ -317,19 +520,24 @@ function buildIndices(source: Uint16Array | Uint32Array, parts: Json[], vertexCo
           parity = 0;
           continue;
         }
-        if (parity === 0) push(a, b, c);
-        else push(b, a, c);
+        if (!covered.has(index)) {
+          covered.add(index);
+          if (parity === 0) push(a, b, c);
+          else push(b, a, c);
+        }
         parity ^= 1;
       }
     } else {
-      for (let index = start; index + 2 < end; index += 3) push(source[index], source[index + 1], source[index + 2]);
+      for (let index = start; index + 2 < end; index += 3) {
+        if (covered.has(index)) continue;
+        covered.add(index);
+        push(source[index], source[index + 1], source[index + 2]);
+      }
     }
   }
-  const result = new Map<number, Uint32Array>();
-  groups.forEach((triangles, key) => {
-    if (triangles.length > 0) result.set(key, new Uint32Array(triangles));
-  });
-  return result;
+  return [...groups.values()]
+    .filter((group) => group.triangles.length > 0)
+    .map((group) => ({ ...group, indices: new Uint32Array(group.triangles) }));
 }
 
 function computeNormals(positions: Float32Array, indices: Uint32Array) {
@@ -384,7 +592,12 @@ function readPlates(metadata: Json, fileKey: string): DiffusePlate[] {
     const set = (plate as Json | undefined)?.plate_set as Json | undefined;
     const diffuse = readLayer(set?.diffuse as Json | undefined);
     if (diffuse) {
-      result.push({ key: `${fileKey}:${index}`, ...diffuse, gearstack: readLayer(set?.gearstack as Json | undefined) });
+      result.push({
+        key: `${fileKey}:${index}`,
+        ...diffuse,
+        gearstack: readLayer(set?.gearstack as Json | undefined),
+        normal: readLayer(set?.normal as Json | undefined),
+      });
     }
   });
   return result;
@@ -433,13 +646,23 @@ export function buildGearModel(containers: Map<string, Uint8Array>[]): GearModel
       const source = Number(indexInfo?.value_byte_size) === 4
         ? new Uint32Array(aligned.buffer, 0, Math.floor(aligned.byteLength / 4))
         : new Uint16Array(aligned.buffer, 0, Math.floor(aligned.byteLength / 2));
-      const groups = buildIndices(source, asArray(mesh.stage_part_list) as Json[], vertexCount);
-      groups.forEach((indices, dyeKey) => {
-        for (const vertex of indices) {
-          for (let axis = 0; axis < 3; axis += 1) {
-            const value = positions[vertex * 3 + axis];
-            if (value < min[axis]) min[axis] = value;
-            if (value > max[axis]) max[axis] = value;
+      // Pieza sin ninguna plancha de textura: es un efecto (tarjetas de brillo o retícula).
+      const partList = asArray(mesh.stage_part_list) as Json[];
+      // Manos y cuello genéricos del jugador: traen su propio material (player_gloves_dif/_mrc,
+      // collar_diffuse/_mrc) y ninguna plancha. No son efectos de luz (salían como manos de neón):
+      // se pintan como pieza teñida, sin plancha.
+      const ownMaterial = partList.some((part) => ownMaterialPart(part));
+      const groups = buildIndices(source, partList, vertexCount, plateKey === null && !ownMaterial, mesh.stage_part_offsets);
+      for (const group of groups) {
+        const { indices } = group;
+        // Los efectos no cuentan para el encuadre: algunos son planos enormes de luz.
+        if (group.kind !== "effect" && group.kind !== "aura") {
+          for (const vertex of indices) {
+            for (let axis = 0; axis < 3; axis += 1) {
+              const value = positions[vertex * 3 + axis];
+              if (value < min[axis]) min[axis] = value;
+              if (value > max[axis]) max[axis] = value;
+            }
           }
         }
         meshes.push({
@@ -447,14 +670,29 @@ export function buildGearModel(containers: Map<string, Uint8Array>[]): GearModel
           normals: computeNormals(positions, indices),
           uvs,
           indices,
-          plateKey,
-          dyeIndex: dyeKey < 0 ? null : dyeKey,
+          plateKey: ownMaterial || group.kind === "effect" || group.kind === "aura" || group.kind === "glass" ? null : plateKey,
+          dyeIndex: group.dyeIndex,
+          kind: group.kind,
+          effectTexture: group.effectTexture,
+          alphaTest: group.alphaTest,
         });
-      });
+      }
     }
   });
 
   if (meshes.length === 0) throw new Error("El modelo no contiene geometría legible.");
+  // Solo efectos (raro): se encuadran ellos.
+  if (!Number.isFinite(min[0])) {
+    for (const mesh of meshes) {
+      for (const vertex of mesh.indices) {
+        for (let axis = 0; axis < 3; axis += 1) {
+          const value = mesh.positions[vertex * 3 + axis];
+          if (value < min[axis]) min[axis] = value;
+          if (value > max[axis]) max[axis] = value;
+        }
+      }
+    }
+  }
   return { meshes, plates, min, max };
 }
 
@@ -464,49 +702,46 @@ function imageType(data: Uint8Array) {
 }
 
 /**
- * Dibuja una capa en un lienzo del tamaño indicado (la máscara viene a media
- * resolución: se escala a la de la difusa para que las UV coincidan).
+ * Decodifica las texturas de una capa a su tamaño de plancha. No se pinta en un lienzo 2D:
+ * el lienzo mezcla el alfa con el fondo y estropea la máscara (su alfa es el desgaste).
  */
-async function drawLayer(layer: PlateLayer, images: Map<string, Uint8Array>, width: number, height: number, fill: string) {
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) return null;
-  context.fillStyle = fill;
-  context.fillRect(0, 0, width, height);
-  const scaleX = width / layer.width;
-  const scaleY = height / layer.height;
-  let drawn = 0;
+async function decodeLayer(layer: PlateLayer, images: Map<string, Uint8Array>, fill: ComposedLayer["fill"]) {
+  const parts: ComposedLayer["parts"] = [];
   for (const placement of layer.placements) {
     const data = images.get(placement.name);
-    if (!data) continue;
+    if (!data || placement.x + placement.width > layer.width || placement.y + placement.height > layer.height) continue;
     try {
-      const bitmap = await createImageBitmap(new Blob([data.slice()], { type: imageType(data) }));
-      context.drawImage(bitmap, placement.x * scaleX, placement.y * scaleY, placement.width * scaleX, placement.height * scaleY);
-      bitmap.close();
-      drawn += 1;
+      const bitmap = await createImageBitmap(new Blob([data.slice()], { type: imageType(data) }), {
+        premultiplyAlpha: "none",
+        colorSpaceConversion: "none",
+        resizeWidth: placement.width,
+        resizeHeight: placement.height,
+      });
+      parts.push({ bitmap, x: placement.x, y: placement.y });
     } catch {
-      // Imagen ilegible: se deja el color base.
+      // Imagen ilegible: se queda el color de relleno.
     }
   }
-  return drawn > 0 ? canvas : null;
+  return parts.length > 0 ? { width: layer.width, height: layer.height, fill, parts } : null;
 }
 
 /**
- * Compone cada plancha: `<clave>` = difusa (relieve en gris) y `<clave>:gearstack` = máscara.
+ * Compone cada plancha: `<clave>` = difusa (relieve en gris), `<clave>:gearstack` = máscara
+ * y `<clave>:normal` = mapa de normales. Quien las use debe cerrar los ImageBitmap.
  */
 export async function composePlates(plates: DiffusePlate[], textures: Map<string, Uint8Array>[]) {
   const images = new Map<string, Uint8Array>();
   textures.forEach((files) => files.forEach((data, name) => images.set(name, data)));
-  const result = new Map<string, HTMLCanvasElement>();
+  const result = new Map<string, ComposedLayer>();
   for (const plate of plates) {
-    const diffuse = await drawLayer(plate, images, plate.width, plate.height, "#8a8f96");
+    const diffuse = await decodeLayer(plate, images, [138, 143, 150, 255]);
     if (!diffuse) continue;
     result.set(plate.key, diffuse);
-    // Sin máscara: rojo 1 = todo con el color principal.
-    const mask = plate.gearstack ? await drawLayer(plate.gearstack, images, plate.width, plate.height, "#ff0000") : null;
+    // Sin máscara: todo con el color principal, brillo medio y sin cavidades.
+    const mask = plate.gearstack ? await decodeLayer(plate.gearstack, images, [255, 128, 32, 255]) : null;
     if (mask) result.set(`${plate.key}:gearstack`, mask);
+    const normal = plate.normal ? await decodeLayer(plate.normal, images, [128, 128, 255, 255]) : null;
+    if (normal) result.set(`${plate.key}:normal`, normal);
   }
   return result;
 }

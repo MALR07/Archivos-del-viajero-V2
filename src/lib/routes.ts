@@ -217,7 +217,7 @@ export function metadataForRoute(route: ArchiveRoute, groupTitle?: string, entry
     timeline: { title: "Cronología de Destiny — Archivo del Viajero", description: "Sigue el recorrido de Destiny a través de sus expansiones y eras." },
     catalog: { title: "Archivo del universo de Destiny — Archivo del Viajero", description: "Busca armas, armaduras y objetos del universo de Destiny." },
     history: { title: "Historia de Destiny en orden cronológico — Archivo del Viajero", description: "Todo el lore de Destiny y Destiny 2 en español y en orden cronológico: de la Luz y la Oscuridad a la Edad de Oro, el Colapso y cada expansión y temporada." },
-    enemies: { title: "Enemigos de Destiny — Archivo del Viajero", description: "Los enemigos de Destiny y Destiny 2 en español: Caídos, Colmena, Vex, Cabal, Poseídos, Despreciados y Pavor, con sus jefes de incursión y su historia." },
+    enemies: { title: "Enemigos de Destiny — Archivo del Viajero", description: "Los enemigos de Destiny y Destiny 2 en español: Caídos, Colmena, Vex, Cabal, Poseídos, Repudiados y Horrores, con sus jefes de incursión y su historia." },
     characters: { title: "Aliados de Destiny — Archivo del Viajero", description: "Los aliados de Destiny y Destiny 2: la Vanguardia, vendedores y figuras de la Última Ciudad, con su retrato y su historia." },
   };
   return content[route.mode];

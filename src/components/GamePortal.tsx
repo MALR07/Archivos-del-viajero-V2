@@ -8,7 +8,8 @@ import { followInternalLink } from "../lib/navigation";
 import { pathForGroup } from "../lib/routes";
 import { releaseLabel, useReleaseSequence } from "../lib/release-numbers";
 import ApiLoading from "./ApiLoading";
-import { DirectorIcon, GrimoireIcon, RaidIcon } from "./GameIcons";
+import { DirectorIcon, GrimoireIcon } from "./GameIcons";
+import { ACTIVITY_ICON } from "../lib/activity-icons";
 
 interface GamePortalProps {
   game: "destiny1" | "destiny2";
@@ -104,7 +105,7 @@ export default function GamePortal({
           <i aria-hidden="true">EXPLORAR DESTINOS</i>
         </a>
         <a className="game-hub-route" href={`/${gamePath}/raids`} onClick={(event) => followInternalLink(event, onOpenRaids)}>
-          <span className="game-route-icon" aria-hidden="true"><RaidIcon className="game-route-svg" /></span>
+          <span className="game-route-icon" aria-hidden="true"><img alt="" className="game-route-svg game-route-img" src={ACTIVITY_ICON.raids} /></span>
           <span className="eyebrow">ACTIVIDADES PVE</span>
           <strong>{gamePath === "destiny2" ? "Raids, mazmorras y asaltos" : "Raids y asaltos"}</strong>
           <span>Consulta incursiones, {gamePath === "destiny2" ? "mazmorras, " : ""}asaltos y sus jefes.</span>

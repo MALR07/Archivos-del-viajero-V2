@@ -1,0 +1,51 @@
+{
+    "note":  "Maniquí del visor 3D: piezas básicas (verdes) de cada clase, cuerpo masculino. Solo nombres de archivo de bungie.net. 0 = Titán (Fieldplate Type 10), 1 = Cazador (Scavenger Suit), 2 = Hechicero (Vector Home).",
+    "classes":  {
+                    "0":  {
+                              "helmet":  [
+                                             "9346d614ed798d409d84a51b5936af8f.tgxm"
+                                         ],
+                              "arms":  [
+                                           "7e75af9ae816adb27ceace37e7462f6c.tgxm",
+                                           "53d8b267c3172d682373ca1d1078a4a5.tgxm"
+                                       ],
+                              "chest":  [
+                                            "494951bca2195c9579bdb075e45732ef.tgxm"
+                                        ],
+                              "legs":  [
+                                           "9657a313bba684321ed082c8f91446eb.tgxm"
+                                       ]
+                          },
+                    "1":  {
+                              "helmet":  [
+                                             "f22ca40f53b9b0b53541e3c4dbf6909f.tgxm"
+                                         ],
+                              "arms":  [
+                                           "f99241c07d2a8d0f04e32b5571e5696a.tgxm",
+                                           "53d8b267c3172d682373ca1d1078a4a5.tgxm"
+                                       ],
+                              "chest":  [
+                                            "fdc01e2d76a2e24589dbb9e79ef90ca9.tgxm"
+                                        ],
+                              "legs":  [
+                                           "6d4aa542448654a697e10a5295c44539.tgxm"
+                                       ]
+                          },
+                    "2":  {
+                              "helmet":  [
+                                             "17eac6274a48094a41a5f5fda0130d55.tgxm"
+                                         ],
+                              "arms":  [
+                                           "2ef62072e8d7d00b95ce8c734db38a0f.tgxm",
+                                           "53d8b267c3172d682373ca1d1078a4a5.tgxm"
+                                       ],
+                              "chest":  [
+                                            "27e1072798315e8b2495bf2f1b765485.tgxm",
+                                            "290640afeef4e3e02c70ec27b3b778a1.tgxm"
+                                        ],
+                              "legs":  [
+                                           "4f4784a9ce90bf5accb79af90842cb5b.tgxm"
+                                       ]
+                          }
+                }
+}

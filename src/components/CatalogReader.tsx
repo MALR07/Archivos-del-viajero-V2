@@ -5,6 +5,7 @@ import type { CatalogEntry } from "../types/lore";
 import { useState } from "react";
 import InspectViewer from "./InspectViewer";
 import GearModelViewer from "./GearModelViewer";
+import { armorSlotFor } from "../lib/mannequin";
 import ModalLayer from "./ModalLayer";
 import RelatedLinks from "./RelatedLinks";
 
@@ -70,6 +71,8 @@ export default function CatalogReader({ entry, onClose, largeArtwork = false }: 
         <div className="reader-content">
           {showModel && modelHash ? (
             <GearModelViewer
+              armorSlot={entry.category === "armor" ? armorSlotFor(entry.itemType) : null}
+              classType={entry.category === "armor" ? entry.classType : null}
               itemHash={modelHash}
               onUnavailable={() => setFailedModelHash(modelHash)}
               tier={tier}
@@ -79,7 +82,7 @@ export default function CatalogReader({ entry, onClose, largeArtwork = false }: 
             <InspectViewer
               fallbackUrl={entry.iconUrl}
               imageUrl={inspectUrl}
-              note={modelHash ? "VISTA 2D · ESTE OBJETO NO TIENE MODELO 3D DISPONIBLE" : undefined}
+              note={modelHash ? "Vista 2D · sin modelo 3D" : undefined}
               tier={tier}
               title={decodeHtmlEntities(entry.title)}
             />

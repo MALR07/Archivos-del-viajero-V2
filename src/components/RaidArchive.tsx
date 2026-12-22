@@ -9,6 +9,7 @@ import { ACTIVITY_ES_NAMES } from "../data/raid-pgcr.generated";
 import YouTubeFacade from "./YouTubeFacade";
 import ModalLayer from "./ModalLayer";
 import { followInternalLink } from "../lib/navigation";
+import { ACTIVITY_ICON } from "../lib/activity-icons";
 
 interface RaidArchiveProps {
   game: "destiny1" | "destiny2";
@@ -22,10 +23,12 @@ function normalize(value: string): string {
   return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("es");
 }
 
-function NodeArt({ id }: { id: string }) {
+function NodeArt({ id, kind }: { id: string; kind: ArchiveTab }) {
   const artwork = getRaidArtwork(id);
-  if (!artwork) return <span className="raid-legend-glyph">✦</span>;
+  if (!artwork) return <img alt="" className="raid-legend-glyph-img" src={ACTIVITY_ICON[kind]} />;
   return (
+    <>
+    <img alt="" className="raid-legend-badge" loading="lazy" src={ACTIVITY_ICON[kind]} />
     <img
       alt=""
       loading="lazy"
@@ -38,6 +41,7 @@ function NodeArt({ id }: { id: string }) {
       }}
       src={artwork.src}
     />
+    </>
   );
 }
 
@@ -231,6 +235,7 @@ export default function RaidArchive({ game, search, onOpenRaid }: RaidArchivePro
             onClick={() => { setTab(value); setSelectedId(null); }}
             type="button"
           >
+            <img alt="" aria-hidden="true" className="activity-tab-icon" src={ACTIVITY_ICON[value]} />
             {label}
           </button>
         ))}
@@ -265,7 +270,7 @@ export default function RaidArchive({ game, search, onOpenRaid }: RaidArchivePro
                 >
                   <span className="raid-legend-disc" aria-hidden="true">
                     <span className="raid-legend-ring" />
-                    <NodeArt id={raid.id} />
+                    <NodeArt id={raid.id} kind="raids" />
                   </span>
                   <strong className="raid-legend-name">{raid.title}</strong>
                   <span className="raid-legend-type">{raid.label}</span>
@@ -282,7 +287,7 @@ export default function RaidArchive({ game, search, onOpenRaid }: RaidArchivePro
                 >
                   <span className="raid-legend-disc" aria-hidden="true">
                     <span className="raid-legend-ring" />
-                    <NodeArt id={activity.id} />
+                    <NodeArt id={activity.id} kind={activeTab} />
                   </span>
                   <strong className="raid-legend-name">{activityTitle(activity)}</strong>
                   <span className="raid-legend-type">{activity.release}</span>

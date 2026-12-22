@@ -31,15 +31,17 @@ function descriptionFields(definition) {
   };
 }
 
+// TierType de Bungie en D2: 2 = Basic (blanco, «Común» en el juego) y 3 = Common,
+// que el juego muestra como «Poco común» (verde). Antes el 3 se guardaba como «Común».
 const D2_RARITIES = new Map([
-  [2, "Básico"],
-  [3, "Común"],
+  [2, "Común"],
+  [3, "Poco común"],
   [4, "Peculiar"],
   [5, "Leyenda"],
   [6, "Excepcional"],
 ]);
 const D2_RARITY_NAMES = new Map([
-  ["basic", "Básico"],
+  ["basic", "Común"],
   ["common", "Común"],
   ["uncommon", "Poco común"],
   ["rare", "Peculiar"],
@@ -221,10 +223,26 @@ function catalogRecord(game, hash, category, english, spanish, sourceUrl, spanis
     ).slice(0, 120) || null,
     iconUrl,
     sourceUrl,
+    ammoType: category === "weapons" ? getAmmoType(english, game) : null,
     // Fuente oficial del objeto ("Fuente: incursión «Último deseo»"…); la rellenan
     // los mapeos de inventario cuando el manifiesto la ofrece.
     sourceText: null,
   };
+}
+
+// Destiny 1: la munición la da el compartimento del arma (principal, especial, pesada).
+const D1_AMMO_BY_BUCKET = new Map([
+  [1498876634, 1],
+  [2465295065, 2],
+  [953998645, 3],
+]);
+
+/** Munición del arma: 1 principal, 2 especial, 3 pesada (null si no se sabe). */
+export function getAmmoType(definition, game) {
+  const value = game === "destiny2"
+    ? Number(definition.equippingBlock?.ammoType)
+    : D1_AMMO_BY_BUCKET.get(Number(definition.bucketTypeHash ?? definition.inventory?.bucketTypeHash));
+  return value === 1 || value === 2 || value === 3 ? value : null;
 }
 
 /** Une las fuentes en inglés y español en un único texto buscable. */
@@ -262,6 +280,7 @@ export function mapInventoryCatalog(english, spanish, game, sourceUrl, sourceFor
       record.flavorTextEn ?? "",
       record.flavorTextEs ?? "",
       record.sourceText ?? "",
+      record.ammoType ?? "",
     ].join("\u0000");
     if (!uniqueRecords.has(key)) uniqueRecords.set(key, record);
   }

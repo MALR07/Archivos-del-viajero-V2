@@ -9,7 +9,7 @@ export async function upsertCatalogRecords(pool, records) {
       const batch = records.slice(start, start + BATCH_SIZE);
       const values = [];
       const rows = batch.map((record, index) => {
-        const offset = index * 19;
+        const offset = index * 20;
         values.push(
           record.sourceGame,
           record.bungieId,
@@ -29,16 +29,17 @@ export async function upsertCatalogRecords(pool, records) {
           record.iconUrl,
           record.sourceUrl,
           record.sourceText ?? null,
+          record.ammoType ?? null,
           new Date(),
         );
-        return `(${Array.from({ length: 19 }, (_, parameter) => `$${offset + parameter + 1}`).join(", ")})`;
+        return `(${Array.from({ length: 20 },(_, parameter) => `$${offset + parameter + 1}`).join(", ")})`;
       });
       await client.query(
         `INSERT INTO game_catalog_entries (
            source_game, bungie_id, category, title_en, title_es,
            summary_es, description_en, description_es, flavor_text_en, flavor_text_es,
            image_url, image_kind, rarity, class_type, item_type, icon_url,
-           source_url, source_text, updated_at
+           source_url, source_text, ammo_type, updated_at
          ) VALUES ${rows.join(", ")}
          ON CONFLICT (source_game, bungie_id) DO UPDATE SET
            category = EXCLUDED.category,
@@ -57,6 +58,7 @@ export async function upsertCatalogRecords(pool, records) {
            icon_url = COALESCE(EXCLUDED.icon_url, game_catalog_entries.icon_url),
            source_url = EXCLUDED.source_url,
            source_text = COALESCE(EXCLUDED.source_text, game_catalog_entries.source_text),
+           ammo_type = EXCLUDED.ammo_type,
            updated_at = EXCLUDED.updated_at`,
         values,
       );

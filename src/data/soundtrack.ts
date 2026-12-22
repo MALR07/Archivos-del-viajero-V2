@@ -48,6 +48,7 @@ export const SOUNDTRACK: SoundtrackGroup[] = [
   ] },
   { id: "d1-taken-king", game: "destiny1", label: "El Rey de los Poseídos", tracks: [
     { id: "d1-remembrance", title: "Remembrance", youtubeId: "B27V0XfleAA" },
+    { id: "d1-regicide", title: "Regicide (Oryx)", youtubeId: "pvBsGiSUCYk" },
   ] },
   { id: "d1-rise-of-iron", game: "destiny1", label: "Los Señores de Hierro", tracks: [
     { id: "d1-rise-of-iron-theme", title: "Rise of Iron", youtubeId: "3J0sB8Palo4" },

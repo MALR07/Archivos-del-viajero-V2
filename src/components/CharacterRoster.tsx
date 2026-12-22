@@ -3,6 +3,7 @@ import { getCatalog } from "../lib/api";
 import type { CatalogEntry } from "../types/lore";
 import { CHARACTERS, type CharacterProfile } from "../data/characters";
 import { getCharacterVideo } from "../data/character-media";
+import { allyIconFor } from "../data/ally-icons";
 import ReadAloud from "./ReadAloud";
 import RelatedLinks from "./RelatedLinks";
 
@@ -29,6 +30,42 @@ function playVoiceLine(src: string) {
   currentVoice?.pause();
   currentVoice = new Audio(src);
   void currentVoice.play().catch(() => { /* Sin archivo o sin permiso del navegador: no pasa nada. */ });
+}
+
+/** Cuánto se deja ampliar un retrato sobre su tamaño real antes de que se vea borroso. */
+const MAX_UPSCALE = 1.35;
+
+/**
+ * Retrato grande del aliado. Carga el original en alta resolución si lo hay (si falla, la
+ * imagen local). Si la imagen es pequeña para el hueco, en vez de estirarla (borrosa) se
+ * muestra entera a su tamaño real ampliado como mucho MAX_UPSCALE, sobre el fondo difuminado.
+ */
+function StagePortrait({ alt, src, fallback }: { alt: string; src: string; fallback: string | null }) {
+  const [current, setCurrent] = useState(src);
+  const [limit, setLimit] = useState<CSSProperties | null>(null);
+  useEffect(() => { setCurrent(src); setLimit(null); }, [src]);
+  return (
+    <img
+      alt={alt}
+      className={limit ? "character-portrait-lowres" : undefined}
+      decoding="async"
+      onError={() => { if (fallback && current !== fallback) setCurrent(fallback); }}
+      onLoad={(event) => {
+        const image = event.currentTarget;
+        const box = image.parentElement?.getBoundingClientRect();
+        if (!box || !image.naturalWidth) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        // Escala que haría falta para cubrir el hueco (object-fit: cover), en píxeles reales.
+        const cover = Math.max(box.width / image.naturalWidth, box.height / image.naturalHeight) * dpr;
+        setLimit(cover > MAX_UPSCALE
+          ? { maxWidth: `${(image.naturalWidth * MAX_UPSCALE) / dpr}px`, maxHeight: `${(image.naturalHeight * MAX_UPSCALE) / dpr}px` }
+          : null);
+      }}
+      referrerPolicy={current.startsWith("http") ? "no-referrer" : undefined}
+      src={current}
+      style={limit ?? undefined}
+    />
+  );
 }
 
 /** Facciones con más de un aliado, de la más numerosa a la menos (para los filtros rápidos). */
@@ -174,7 +211,9 @@ export default function CharacterRoster({
               {video ? (
                 <video autoPlay loop muted playsInline poster={portrait ?? undefined} src={video} />
               ) : portrait ? (
-                <img alt={active.name} src={portrait} />
+                isArtwork
+                  ? <StagePortrait alt={active.name} fallback={portrait} key={active.id} src={active.imageFull ?? portrait} />
+                  : <img alt={active.name} src={portrait} />
               ) : (
                 <span className="character-portrait-fallback" aria-hidden="true">{active.name.slice(0, 1)}</span>
               )}
@@ -185,8 +224,8 @@ export default function CharacterRoster({
             </div>
 
             <header className="character-nameplate" key={`name-${active.id}`}>
-              <span className="character-emblem" aria-hidden="true">
-                {activeVendor?.iconUrl ? <img alt="" src={activeVendor.iconUrl} /> : null}
+              <span className="character-emblem character-emblem-game" aria-hidden="true">
+                <img alt="" src={allyIconFor(active.id, active.faction)} />
               </span>
               <span>
                 <h2 className="character-name">{active.name}</h2>
@@ -298,6 +337,7 @@ export default function CharacterRoster({
                           type="button"
                         >
                           {thumb ? <img alt="" loading="lazy" src={thumb} /> : <span aria-hidden="true">{profile.name.slice(0, 1)}</span>}
+                          <img alt="" aria-hidden="true" className="character-roster-badge" loading="lazy" src={allyIconFor(profile.id, profile.faction)} />
                         </button>
                       </li>
                     );

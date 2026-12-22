@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import ReadAloud from "./ReadAloud";
 import ModalLayer from "./ModalLayer";
 import RelatedLinks from "./RelatedLinks";
+import { enemyFaction, RACE_ICON, type EnemyIcon } from "../lib/enemy-factions";
 
 /**
  * Sección de enemigos de Destiny 1 y 2. Datos: public/data/enemies.json, sacado de
@@ -24,6 +25,8 @@ interface EnemyProfile {
   unitClass?: string;
   rankLabel?: string;
   missions?: string;
+  /** Facción según Destinypedia (inglés): Red Legion, House of Dusk… */
+  faction?: string;
   games: EnemyGame[];
   loreEn: string;
   loreEs?: string;
@@ -57,8 +60,8 @@ const RACES: ReadonlyArray<readonly [EnemyRace, string]> = [
   ["vex", "Vex"],
   ["cabal", "Cabal"],
   ["taken", "Poseídos"],
-  ["scorn", "Despreciados"],
-  ["dread", "Pavor"],
+  ["scorn", "Repudiados"],
+  ["dread", "Horrores"],
   ["nightmare", "Pesadillas"],
   ["other", "Otros"],
 ];
@@ -102,6 +105,17 @@ function loadEnemies(): Promise<EnemyProfile[]> {
   return enemiesCache;
 }
 
+/**
+ * En la ficha grande, la imagen no se amplía más de 1,35 veces su tamaño real (más se ve
+ * borrosa): pasa su tamaño a CSS (--nat-w/--nat-h) y el CSS la limita con min().
+ */
+function limitUpscale(image: HTMLImageElement) {
+  if (!image.naturalWidth) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  image.style.setProperty("--nat-w", `${Math.round((image.naturalWidth * 1.35) / dpr)}px`);
+  image.style.setProperty("--nat-h", `${Math.round((image.naturalHeight * 1.35) / dpr)}px`);
+}
+
 function EnemyPortrait({ enemy, eager = false, highRes = false }: { enemy: EnemyProfile; eager?: boolean; highRes?: boolean }) {
   const [failed, setFailed] = useState(false);
   // En la ficha ampliada: primero la miniatura local (instantánea) y encima, al terminar de
@@ -116,13 +130,13 @@ function EnemyPortrait({ enemy, eager = false, highRes = false }: { enemy: Enemy
   }
   return (
     <>
-      <img alt="" className={fullReady ? "enemy-portrait-under" : undefined} onError={() => setFailed(true)} src={enemy.image} title={title} />
+      <img alt="" className={fullReady ? "enemy-portrait-under" : undefined} onError={() => setFailed(true)} onLoad={(event) => limitUpscale(event.currentTarget)} src={enemy.image} title={title} />
       <img
         alt=""
         className={`enemy-portrait-full${fullReady ? " enemy-portrait-full-ready" : ""}`}
         decoding="async"
         onError={(event) => { event.currentTarget.hidden = true; }}
-        onLoad={() => setFullReady(true)}
+        onLoad={(event) => { limitUpscale(event.currentTarget); setFullReady(true); }}
         referrerPolicy="no-referrer"
         src={enemy.imageFull}
         title={title}
@@ -138,6 +152,18 @@ export default function EnemyArchive({ game, selectedId, onChangeGame, onSelect,
   const [rank, setRank] = useState<RankFilter>("all");
   const [query, setQuery] = useState("");
   const [visible, setVisible] = useState(PAGE_SIZE);
+  const iconImg = (icon: EnemyIcon | null | undefined, className: string, title?: string) => icon
+    ? <img alt="" aria-hidden="true" className={`${className}${icon.invert ? " enemy-icon-svg" : ""}`} loading="lazy" src={icon.src} title={title} />
+    : null;
+  // Especie: glifo oficial de Destiny 2 (o el SVG de Repudiados, Horrores y Pesadillas).
+  const raceIcon = (value: EnemyRace, className: string) => iconImg(RACE_ICON[value], className);
+  // Insignia de la tarjeta: la de su facción (Casa de los Lobos, Legión Roja…) o, si no, la de su especie.
+  const badgeIcon = (enemy: EnemyProfile) => {
+    const faction = enemyFaction(enemy);
+    return faction
+      ? iconImg(faction.icon, "enemy-card-badge", faction.label)
+      : raceIcon(enemy.race, "enemy-card-badge");
+  };
 
   useEffect(() => {
     let active = true;
@@ -180,6 +206,7 @@ export default function EnemyArchive({ game, selectedId, onChangeGame, onSelect,
     return () => window.removeEventListener("keydown", close);
   }, [active, onSelect]);
 
+  const activeFaction = active ? enemyFaction(active) : null;
   const activeEs: [string, string] | undefined = active?.loreEs ? [active.nameEs ?? active.name, active.loreEs] : undefined;
 
   return (
@@ -192,7 +219,7 @@ export default function EnemyArchive({ game, selectedId, onChangeGame, onSelect,
       <header className="enemies-heading">
         <h2>Enemigos de la <em>Luz.</em></h2>
         <p>
-          Todas las especies, unidades, enemigos con nombre y jefes de Destiny y Destiny 2: de los esclavos de la Colmena
+          Todas las especies, unidades, enemigos con nombre y jefes de Destiny y Destiny 2: de los lacayos de la Colmena
           a los jefes de cada incursión, con su historia.
           {enemies && <> {enemies.length.toLocaleString("es")} fichas.</>}
         </p>
@@ -225,7 +252,7 @@ export default function EnemyArchive({ game, selectedId, onChangeGame, onSelect,
             onClick={() => setRace(value)}
             type="button"
           >
-            {label.toLocaleUpperCase("es")} <small>{raceCounts.get(value)}</small>
+            {raceIcon(value, "enemy-race-icon")}{label.toLocaleUpperCase("es")} <small>{raceCounts.get(value)}</small>
           </button>
         ))}
       </div>
@@ -256,7 +283,7 @@ export default function EnemyArchive({ game, selectedId, onChangeGame, onSelect,
             {filtered.slice(0, visible).map((enemy) => (
               <li key={enemy.id}>
                 <button className={`enemy-card enemy-race-${enemy.race}`} onClick={() => onSelect(enemy.id)} type="button">
-                  <span className="enemy-card-art"><EnemyPortrait enemy={enemy} /></span>
+                  <span className="enemy-card-art"><EnemyPortrait enemy={enemy} />{badgeIcon(enemy)}</span>
                   <span className="enemy-card-copy">
                     <span className="enemy-card-meta">{RACE_LABEL[enemy.race]} · {enemy.antagonist ? "Antagonista" : RANK_LABEL[enemy.rank]}</span>
                     <strong>{nameOf(enemy)}</strong>
@@ -285,15 +312,27 @@ export default function EnemyArchive({ game, selectedId, onChangeGame, onSelect,
             role="dialog"
           >
             <button aria-label="Cerrar la ficha" className="activity-panel-close" onClick={() => onSelect(null)} type="button">×</button>
-            <div className="activity-panel-media enemy-panel-media"><EnemyPortrait eager enemy={active} highRes key={active.id} /></div>
+            <div
+              className="activity-panel-media enemy-panel-media"
+              style={active.image ? { "--enemy-art": `url("${active.image}")` } as CSSProperties : undefined}
+            ><EnemyPortrait eager enemy={active} highRes key={active.id} /></div>
             <div className="activity-panel-copy">
-              <span className="eyebrow">{RACE_LABEL[active.race]} · {active.antagonist ? "Antagonista principal" : RANK_LABEL[active.rank]}</span>
+              <span className="eyebrow enemy-panel-race">{raceIcon(active.race, "enemy-race-icon")}{RACE_LABEL[active.race]} · {active.antagonist ? "Antagonista principal" : RANK_LABEL[active.rank]}</span>
               <h3 id="enemy-panel-title">{activeEs?.[0] ?? active.name}</h3>
               {activeEs && activeEs[0] !== active.name && <span className="activity-panel-en">{active.name}</span>}
               <p className="enemy-panel-lore" lang={activeEs ? "es" : "en"}>{activeEs?.[1] ?? active.loreEn}</p>
               {!activeEs && <p className="enemy-panel-note">Traducción al español pendiente: se muestra el texto original de la wiki.</p>}
               <dl>
                 <div><dt>Juego</dt><dd>{gamesLabel(active.games)}</dd></div>
+                {activeFaction && (
+                  <div>
+                    <dt>Facción</dt>
+                    <dd className="enemy-panel-faction">
+                      {iconImg(activeFaction.icon, "enemy-race-icon")}
+                      {activeFaction.label}
+                    </dd>
+                  </div>
+                )}
                 {active.unitClass && <div><dt>Clase</dt><dd>{active.unitClass}</dd></div>}
                 {active.rankLabel && <div><dt>Rango</dt><dd>{active.rankLabel}</dd></div>}
                 {active.missions && <div><dt>Aparece en</dt><dd>{active.missions}</dd></div>}

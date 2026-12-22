@@ -81,6 +81,22 @@ Leyenda: ✅ hecho · 🟡 parcial / pendiente de probar · ⏳ pendiente
 - ✅ Se activa en exóticos y legendarios (armas y armaduras) y en todo el botín de raid (`largeArtwork`).
 - ✅ 3D real (primera versión): geometría TGX oficial (`DestinyGearAssetsDefinition`) cargada desde bungie.net con un visor WebGL2 propio, sin dependencias. Exóticos y legendarios de D2 (incluye raid); si falla, vuelve al inspector de imagen. Pendiente: tintes/shaders reales (gear JS `default_dyes`), normal maps y variantes femeninas.
 - ⏳ D1: los objetos de D1 no tienen `screenshot` en muchos casos; el inspector cae al icono.
+- 🟡 Materiales del visor 3D (`GearModelViewer`), pendiente de comparar con el juego:
+  - Ranura del tinte por `gear_dye_change_color_index` (comprobado con capturas oficiales): armaduras `[0,0,1,1,2,2,3,3]`, armas `[1,1,0,0,2,2,3,3]`; par = cara principal, impar = secundaria.
+  - Gearstack (subido sin premultiplicar): R = oclusión, G = rugosidad, A = máscara de tinte (≥40) y desgaste (`(A-48)/207`); B = recorte por transparencia (<32, solo piezas con bandera 0x8) y emisivo (`(B-40)/215` si >40).
+  - Qué se dibuja lo decide `stage_part_offsets` (24 fases): 0 metal, 1-2 calcomanías, 6 calcomanías de luz, 7 transparentes (cristal de miras, pinlights, efectos), 16 retícula. El resto son copias para sombras, profundidad o distorsión y no se dibujan. En la fase 7, cristal = `cubemap|clear_coat|lens|glass`; humo, nebulosas y ondas animadas son «auras»: un halo tenue con el color emisivo del tinte, que se apaga en los planos vistos de canto (Bobina de Wardcliff).
+  - Remaps de Bungie: `[base, pendiente, mín, máx]` → `mix(mín, máx, saturate(base + pendiente·x))` (deducido de los datos).
+  - `material_params`: x = detalle de color, y = detalle de relieve, z = metal (deducido).
+  - Mapa de normales, texturas de detalle de los tintes (`dye_index_set`, en REPEAT) y reflejos de estudio.
+  - Piezas de efecto (luces, energía, retículas): partes con texturas fijas `vfx_…` o geometrías sin planchas (p. ej. región 17). Se dibujan en una segunda pasada aditiva, sin escribir profundidad, con el emisivo del tinte (blanco cálido si es blanco puro o negro). No cuentan para el encuadre.
+  - El brillo emisivo de las piezas normales sale del canal B del gearstack. Falta el color exacto de los efectos: la rampa `vfx_funky_gradients` es gris.
+  - La API no trae más datos que estos: `content` solo tiene geometry, textures, dye_index_set y region_index_sets, y todo se descarga ya.
+- ✅ Revisado a 22-12-2026 contra capturas oficiales: Susurro del Gusano, Brote Perfeccionado, Dulce Negocio, Simulador Durmiente, Lumina, Disparo Solar, La Carga de Izanagi, Espino, As de Picas, Halcón Nocturno Celestial y Corona de Tempestades. La esfera de Brote y la mancha verde de Dulce Negocio eran humo animado; el cañón de Susurro y el de Izanagi se perdían por clasificar mal las piezas.
+- ⏳ Luz Dura (227756207) no tiene geometría en `gear_assets`: muestra el inspector de imagen.
+- ⏳ Sin modelo por parte de Bungie: 1369 de 20156 entradas de `DestinyGearAssetsDefinition` tienen `content` vacío (p. ej. Verdad, 1201830623). No hay arreglo posible sin assets de terceros.
+- Auras: con color emisivo propio del tinte, intensidad alta en armaduras (Corazón de la Luz más Íntima) y suave en armas (la esfera SIVA de Brote); sin color, halo tenue.
+- Manos y cuello genéricos (`player_gloves_*`, `collar_*`, archivo sin planchas): pieza teñida, no efecto.
+- Límite conocido: la geometría «mobile» no indica qué zonas de una pieza van con la cara principal o la secundaria del tinte (`dyeslot` viene vacío; R/G/B/A del gearstack y la normal no lo codifican). Por eso La Carga de Izanagi sale con el receptor claro y el As de Picas con la parte baja del cañón clara.
 
 ## Fase 8 · Mapa estelar vivo ✅
 - ✅ Capas encima de la carta: estrellas a la deriva con parpadeo (dos planos), tres órbitas inclinadas con un "satélite", barrido de radar y viñeta.
@@ -125,6 +141,12 @@ Leyenda: ✅ hecho · 🟡 parcial / pendiente de probar · ⏳ pendiente
 - ✅ Se ocultan los créditos de imagen y se quita la tecla ESC.
 - ⏳ UI 1:1 de D1 y D2: hacen falta capturas de pantalla de referencia en `docs/referencias-ui/`.
 - ⏳ Modelos 3D: la vía oficial es TGX + three.js (proyecto aparte).
+- ✅ Aliados con su icono del juego (`src/data/ally-icons.ts`: estandarte del mapa o rombo de vendedor de D2; si no, el de su facción).
+- 🟡 Enemigos: icono oficial de especie de D1 (`DestinyEnemyRaceDefinition`, `src/lib/race-icons.ts`) para Caídos, Colmena, Vex, Cabal y Poseídos.
+- ✅ Iconos SVG de especies y facciones enemigas de `justrealmilk/destiny-icons` (CC0, el usuario dio la fuente): `public/media/site-art/enemigos/iconos/`, `src/lib/enemy-factions.ts`. Colmena, Vex y Escoria con SVG; Caídos, Cabal y Poseídos con el oficial de D1. Facción por enemigo (casas caídas, Banda de la Araña, Legión Roja, Progenie de Crota) deducida de su ficha.
+- ✅ Más iconos del mismo paquete: Horrores (`arrivals`), Pesadillas (`shadowkeep`), Casa de la Salvación (`beyond-light`), Empalmadores/SIVA (`splicer`), Imperio Cabal (`the-chosen`), Nacidos de la Ira / Xivu Arath (`the-hunt`).
+- ✅ Nombres oficiales de es-ES (comprobados en el manifiesto de D2): Repudiados (no Despreciados), Horrores (no Pavor), Lacayo (Thrall), Maga (Wizard), Sirviente (Servitor), Aguijón (Shank), Torturador (Tormentor), Subyugadora. Corregidos en `enemies.json` (743 fichas).
+- ⏳ Sin icono: Otros, Casa del Exilio y legiones Cabal menores (Legión Sombría…). Sin imagen: Blight (solo existe la carta del grimorio).
 
 ## Fase 13 · Calco SPEC-UI (apartado 8) 🟡
 - ✅ 1. Fondo y velo por era (arte desenfocado + velo; D1 claro, D2 gris).

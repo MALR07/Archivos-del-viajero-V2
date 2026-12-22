@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { CatalogCategory, CatalogEntry, CatalogPage } from "../types/lore";
 import ApiLoading from "./ApiLoading";
 import CatalogCard from "./CatalogCard";
@@ -13,29 +12,44 @@ export interface CollectionPreset {
   /** Términos de item_type separados por «|» (en español e inglés). */
   itemType?: string;
   group: "Equipo" | "Cosméticos" | "Universo";
-  icon: ReactNode;
+  /** Icono oficial de los menús de Destiny 2 (DestinyPresentationNodeDefinition), en bungie.net. */
+  icon: string;
+  /** El original es dorado/a color: se pasa a blanco para que case con el resto. */
+  tinted?: boolean;
 }
 
-const stroke = { fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinejoin: "round" as const, strokeLinecap: "round" as const };
+const ICONS = "https://www.bungie.net/common/destiny2_content/icons/";
 
+/** Iconos de las pestañas de Colecciones del juego (blancos y planos, 80 px). */
 export const COLLECTION_PRESETS: CollectionPreset[] = [
-  { id: "all", label: "Todo", category: "all", group: "Equipo", icon: <path {...stroke} d="M8 8h12v12H8zM28 8h12v12H28zM8 28h12v12H8zM28 28h12v12H28z" /> },
-  { id: "weapons", label: "Armas", category: "weapons", group: "Equipo", icon: <path {...stroke} d="M6 30h24l6-6h6v6l-6 4H18l-3 6H9l2-6H6z" /> },
-  { id: "armor", label: "Armaduras", category: "armor", group: "Equipo", icon: <path {...stroke} d="M12 10l12-4 12 4v10c0 10-6 17-12 20-6-3-12-10-12-20z M18 18h12" /> },
-  { id: "ghosts", label: "Espectros", category: "objects", itemType: "Espectro|Ghost", group: "Cosméticos", icon: <path {...stroke} d="M24 8l8 8-4 4h-8l-4-4zM40 24l-8 8-4-4v-8l4-4zM24 40l-8-8 4-4h8l4 4zM8 24l8-8 4 4v8l-4 4z" /> },
-  { id: "sparrows", label: "Colibríes", category: "objects", itemType: "Colibrí|Sparrow|Vehículo|Vehicle", group: "Cosméticos", icon: <path {...stroke} d="M6 28l10-8h16l10 8-6 4H12z M16 20l4-6h8l4 6" /> },
-  { id: "ships", label: "Naves", category: "objects", itemType: "Nave|Ship", group: "Cosméticos", icon: <path {...stroke} d="M24 6l6 18 12 8-12 2-6 8-6-8-12-2 12-8z" /> },
-  { id: "emblems", label: "Emblemas", category: "objects", itemType: "Emblema|Emblem", group: "Cosméticos", icon: <path {...stroke} d="M6 14h36v20H6z M12 20h10v8H12z M26 22h12 M26 27h8" /> },
-  { id: "shaders", label: "Shaders", category: "objects", itemType: "Shader|Sombread", group: "Cosméticos", icon: <path {...stroke} d="M14 8h20l4 10-14 22L10 18z M10 18h28" /> },
-  { id: "objects", label: "Objetos con lore", category: "objects", group: "Universo", icon: <path {...stroke} d="M24 6l16 9v18l-16 9-16-9V15z M8 15l16 9 16-9 M24 24v18" /> },
-  { id: "characters", label: "Personajes", category: "characters", group: "Universo", icon: <path {...stroke} d="M24 8a7 7 0 1 1 0 14a7 7 0 1 1 0-14z M10 40c2-9 8-13 14-13s12 4 14 13" /> },
-  { id: "places", label: "Lugares", category: "places", group: "Universo", icon: <path {...stroke} d="M24 42s-12-12-12-22a12 12 0 0 1 24 0c0 10-12 22-12 22z M24 16a4 4 0 1 1 0 8a4 4 0 1 1 0-8z" /> },
-  { id: "species", label: "Pueblos y clases", category: "species", group: "Universo", icon: <path {...stroke} d="M24 6l18 32H6z M24 18l8 14H16z" /> },
-  { id: "factions", label: "Facciones", category: "factions", group: "Universo", icon: <path {...stroke} d="M14 6v36 M14 8h22l-5 7 5 7H14" /> },
+  { id: "all", label: "Todo", category: "all", group: "Equipo", icon: `${ICONS}DestinyPresentationNodeDefinition_cd1c756720046ac6eded22b9a3d8c1bd.png`, tinted: true }, // Equipamiento
+  { id: "weapons", label: "Armas", category: "weapons", group: "Equipo", icon: `${ICONS}9651e009b733738f2677775df9ab7edb.png` },
+  { id: "armor", label: "Armaduras", category: "armor", group: "Equipo", icon: `${ICONS}b13b34ec9946d36c1d108183e2a0b85a.png` },
+  { id: "ghosts", label: "Espectros", category: "objects", itemType: "Espectro|Ghost", group: "Cosméticos", icon: `${ICONS}609656dd7584efe1d2406be18131102f.png` },
+  { id: "sparrows", label: "Colibríes", category: "objects", itemType: "Colibrí|Sparrow|Vehículo|Vehicle", group: "Cosméticos", icon: `${ICONS}345a1b213a93b83899702d1b3153ab74.png` },
+  { id: "ships", label: "Naves", category: "objects", itemType: "Nave|Ship", group: "Cosméticos", icon: `${ICONS}755a57613f4cf5cab17a97aff8901bdf.png` },
+  { id: "emblems", label: "Emblemas", category: "objects", itemType: "Emblema|Emblem", group: "Cosméticos", icon: `${ICONS}27253367a873629b8448c0731efcad8d.png` },
+  { id: "shaders", label: "Shaders", category: "objects", itemType: "Shader|Sombread", group: "Cosméticos", icon: `${ICONS}7fc4d876228d7ce0ea898139786f9b9f.png` },
+  { id: "objects", label: "Objetos con lore", category: "objects", group: "Universo", icon: `${ICONS}20f0a8628f9ad2d60bfe5e6324ee6cfe.png` }, // Historias
+  { id: "characters", label: "Personajes", category: "characters", group: "Universo", icon: `${ICONS}4596633aed85481b281a33c5e028cb32.png` }, // Vanguardia
+  { id: "places", label: "Lugares", category: "places", group: "Universo", icon: `${ICONS}d1fd432ecde5717ea6c87953015d766d.png`, tinted: true }, // Destinos
+  { id: "species", label: "Pueblos y clases", category: "species", group: "Universo", icon: `${ICONS}3f346570e2fc5689b4d0124cfb021aae.png` }, // Clases
+  { id: "factions", label: "Facciones", category: "factions", group: "Universo", icon: `${ICONS}0bf014fb2cc0e548da0e0c8af4d38b54.png` }, // Medallas
 ];
+
+function PresetIcon({ preset }: { preset: CollectionPreset }) {
+  return <img alt="" className={`collections-icon${preset.tinted ? " collections-icon-tinted" : ""}`} loading="lazy" src={preset.icon} />;
+}
 
 const RARITIES = ["Excepcional", "Leyenda", "Peculiar", "Poco común", "Común"];
 const CLASSES: ReadonlyArray<readonly [string, string]> = [["all", "Todas las clases"], ["0", "Titán"], ["1", "Cazador"], ["2", "Hechicero"]];
+/** Munición, como las subpestañas de Armas en las Colecciones del juego (con sus iconos). */
+const AMMO: ReadonlyArray<readonly [string, string, string | null]> = [
+  ["", "Todas", null],
+  ["1", "Principales", `${ICONS}99f3733354862047493d8550e46a45ec.png`],
+  ["2", "Especiales", `${ICONS}d920203c4fd4571ae7f39eb5249eaecb.png`],
+  ["3", "Pesadas", `${ICONS}78ef0e2b281de7b60c48920223e0f9b1.png`],
+];
 const GAMES: ReadonlyArray<readonly [CollectionsGame, string]> = [["all", "Destiny 1 + 2"], ["destiny1", "Destiny"], ["destiny2", "Destiny 2"]];
 
 interface CollectionsViewProps {
@@ -43,6 +57,8 @@ interface CollectionsViewProps {
   presetId: string;
   rarity: string;
   classType: string;
+  /** "" todas, "1" principal, "2" especial, "3" pesada (solo en Armas). */
+  ammo: string;
   searchInput: string;
   loading: boolean;
   error: string | null;
@@ -52,6 +68,7 @@ interface CollectionsViewProps {
   onPreset: (preset: CollectionPreset) => void;
   onRarity: (rarity: string) => void;
   onClassType: (classType: string) => void;
+  onAmmo: (ammo: string) => void;
   onSearch: (value: string) => void;
   onPage: (page: number) => void;
   onSelect: (entry: CatalogEntry) => void;
@@ -70,7 +87,7 @@ export default function CollectionsView(props: CollectionsViewProps) {
   return (
     <div className="collections">
       <header className="collections-head">
-        <span className="collections-head-icon" aria-hidden="true"><svg viewBox="0 0 48 48">{preset.icon}</svg></span>
+        <span className="collections-head-icon" aria-hidden="true"><PresetIcon preset={preset} /></span>
         <div>
           <h3>Colecciones</h3>
           <span>{preset.label}</span>
@@ -91,7 +108,7 @@ export default function CollectionsView(props: CollectionsViewProps) {
             title={item.label}
             type="button"
           >
-            <svg aria-hidden="true" viewBox="0 0 48 48">{item.icon}</svg>
+            <PresetIcon preset={item} />
           </button>
         ))}
       </nav>
@@ -120,6 +137,23 @@ export default function CollectionsView(props: CollectionsViewProps) {
               {label}
             </button>
           ))}
+          {preset.category === "weapons" && (
+            <>
+              <span className="collections-side-label">Munición</span>
+              {AMMO.map(([value, label, icon]) => (
+                <button
+                  aria-pressed={props.ammo === value}
+                  className={`collections-row collections-row-ammo${props.ammo === value ? " collections-row-active" : ""}`}
+                  key={value || "all"}
+                  onClick={() => props.onAmmo(value)}
+                  type="button"
+                >
+                  {icon && <img alt="" aria-hidden="true" className="collections-ammo-icon" loading="lazy" src={icon} />}
+                  {label}
+                </button>
+              ))}
+            </>
+          )}
           {isEquipment && (
             <>
               <span className="collections-side-label">Rareza</span>

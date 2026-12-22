@@ -17,8 +17,23 @@ const LANDING_ICONS = {
   chronicles: "https://www.bungie.net/common/destiny2_content/icons/20f0a8628f9ad2d60bfe5e6324ee6cfe.png", // Historias
   universe: "https://www.bungie.net/common/destiny2_content/icons/DestinyPresentationNodeDefinition_cd1c756720046ac6eded22b9a3d8c1bd.png", // Equipamiento
   characters: "https://www.bungie.net/common/destiny2_content/icons/40615067d6d803fb623186c7a7989868.png", // La Vanguardia
-  enemies: "https://www.bungie.net/common/destiny2_content/icons/dac2ae265ef289fa89f9c8e7e30d01e6.png", // Destructor
 };
+
+/**
+ * Enemigos: el icono «Destructor» de Bungie solo existe a 33×33 y se pixelaba.
+ * Es el mismo dibujo (mira con aspas, marcas y punto central) redibujado en vectorial.
+ */
+function EnemiesIcon() {
+  return (
+    <svg aria-hidden="true" className="landing-icon landing-icon-svg" viewBox="0 0 32 32">
+      <g fill="none" stroke="#fff" strokeWidth="2.4">
+        <path d="M3.5 3.5 10.5 10.5M28.5 3.5 21.5 10.5M3.5 28.5 10.5 21.5M28.5 28.5 21.5 21.5" />
+        <path d="M12.5 5.5h7M12.5 26.5h7M5.5 12.5v7M26.5 12.5v7" />
+      </g>
+      <circle cx="16" cy="16" fill="#fff" r="2.6" />
+    </svg>
+  );
+}
 
 const GAMES = [
   {
@@ -109,7 +124,7 @@ export default function ArchiveLanding({
           </span>
         </a>
         <a className="landing-universe landing-enemies" href="/enemigos/all" onClick={(event) => followInternalLink(event, onOpenEnemies)}>
-          <img alt="" aria-hidden="true" className="landing-icon" src={LANDING_ICONS.enemies} />
+          <EnemiesIcon />
           <span>
             <span className="eyebrow">CAÍDOS · COLMENA · VEX · CABAL · POSEÍDOS</span>
             <strong>Enemigos</strong>

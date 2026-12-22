@@ -20,6 +20,8 @@ export interface CharacterProfile {
   lore: string;
   wiki: string;
   image?: string;
+  /** Original en alta resolución (Destinypedia). Se carga encima de `image`; si falla, se queda `image`. */
+  imageFull?: string;
   /**
    * Frases icónicas con su audio en español (clips tuyos en public/media/audio/personajes/).
    * Ejemplo: voiceLines: [{ quote: "…", src: "/media/audio/personajes/zavala-1.mp3" }]
@@ -353,6 +355,7 @@ export const CHARACTERS: CharacterProfile[] = [
     lore: "Investigadora del Colectivo Ishtar en Venus y esposa de Maya Sundaresh. Durante el Colapso huyó a bordo del Éxodo Índigo hasta Neptuno, donde descubrió el Velo y fundó la ciudad de Neomuna.",
     wiki: "https://www.destinypedia.com/Chioma_Esi",
     image: "/media/site-art/personajes/chioma.jpg",
+    imageFull: "https://destiny.wiki.gallery/images/7/7a/Chioma_Echoes.png",
   },
   {
     id: "efrideet", name: "Lady Efrideet", aliases: ["Lady Efrideet"],
@@ -381,6 +384,7 @@ export const CHARACTERS: CharacterProfile[] = [
     lore: "Paladín insomne, primera Ira de la Reina y amante de Mara Sov. Murió durante las Guerras del Arrecife y Petra Venj heredó su cargo. Su nombre sigue vivo en Eido, la hija adoptiva de Mithrax.",
     wiki: "https://www.destinypedia.com/Sjur_Eido",
     image: "/media/site-art/personajes/sjur.jpg",
+    imageFull: "https://destiny.wiki.gallery/images/5/56/Sjur_Eido_Archer.jpg",
   },
   {
     id: "starhorse", name: "Starhorse", aliases: ["Starhorse"],
@@ -388,6 +392,7 @@ export const CHARACTERS: CharacterProfile[] = [
     lore: "Misteriosa entidad vinculada a los Nueve que presenta el concurso cósmico de los Desafíos de la Eternidad, con Xûr como copresentador y traductor. Nadie sabe qué es en realidad.",
     wiki: "https://www.destinypedia.com/Starhorse",
     image: "/media/site-art/personajes/starhorse.jpg",
+    imageFull: "https://destiny.wiki.gallery/images/a/a1/Starhorse.jpg",
   },
   {
     id: "orin", name: "Orin", aliases: ["Orin", "Orin the Lost"],

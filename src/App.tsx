@@ -80,6 +80,8 @@ export default function App() {
   const [catalogRarity, setCatalogRarity] = useState("");
   const [catalogPreset, setCatalogPreset] = useState<string>(initialRoute.catalogCategory ?? "all");
   const [catalogClassType, setCatalogClassType] = useState("all");
+  // Munición de las armas: "" todas, "1" principal, "2" especial, "3" pesada.
+  const [catalogAmmo, setCatalogAmmo] = useState("");
   const [selected, setSelected] = useState<LoreEntry | null>(null);
   const [selectedCatalog, setSelectedCatalog] = useState<CatalogEntry | null>(null);
   const [result, setResult] = useState<LorePage | null>(null);
@@ -163,6 +165,7 @@ export default function App() {
     setCatalogPreset(route.catalogCategory ?? "all");
     setCatalogRarity("");
     setCatalogClassType("all");
+    setCatalogAmmo("");
     setSearch("");
     setSearchInput("");
     setPage(1);
@@ -343,6 +346,7 @@ export default function App() {
         rarity: catalogRarity,
         classType: catalogClassType === "all" ? null : Number(catalogClassType),
         itemType: COLLECTION_PRESETS.find((preset) => preset.id === catalogPreset)?.itemType,
+        ammo: catalogCategory === "weapons" && catalogAmmo ? catalogAmmo : undefined,
       }).then((data) => {
         setCatalogResult(data);
       });
@@ -355,7 +359,7 @@ export default function App() {
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [search, page, game, archiveMode, catalogCategory, catalogPreset, catalogRarity, catalogClassType, selectedGroup, routePath]);
+  }, [search, page, game, archiveMode, catalogCategory, catalogPreset, catalogRarity, catalogClassType, catalogAmmo, selectedGroup, routePath]);
 
   async function openReleaseLore(id: string) {
     try {
@@ -455,6 +459,7 @@ export default function App() {
     setCatalogCategory("all");
     setCatalogRarity("");
     setCatalogClassType("all");
+    setCatalogAmmo("");
     setSelectedGroup(null);
     setReturnMode(null);
     setPage(1);
@@ -902,8 +907,11 @@ export default function App() {
                 setCatalogCategory(preset.category);
                 setCatalogRarity("");
                 setCatalogClassType("all");
+                setCatalogAmmo("");
                 navigatePath(pathForCatalog(game, preset.category));
               }}
+              ammo={catalogAmmo}
+              onAmmo={(ammo) => { setPage(1); setCatalogAmmo(ammo); }}
               onRarity={(rarity) => { setPage(1); setCatalogRarity(rarity); }}
               onSearch={setSearchInput}
               onSelect={openCatalog}
